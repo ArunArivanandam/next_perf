@@ -29,9 +29,9 @@ import { ThemeToggle } from "./ThemeToggle";
 type TabId = "audit" | "prospects" | "teardown" | "proposal";
 
 const SAMPLE_URLS = [
-  { label: "nextjs.org", url: "https://nextjs.org" },
+  { label: "gapdeck.com", url: "https://gapdeck.com" },
   { label: "vercel.com", url: "https://vercel.com" },
-  { label: "cal.com", url: "https://cal.com" },
+  { label: "nextjs.org", url: "https://nextjs.org" },
   { label: "supabase.com", url: "https://supabase.com" },
 ];
 
@@ -59,7 +59,7 @@ function BrandMark() {
 
 export function WorkbenchApp() {
   const [activeTab, setActiveTab] = useState<TabId>("audit");
-  const [urlInput, setUrlInput] = useState("https://nextjs.org");
+  const [urlInput, setUrlInput] = useState("https://gapdeck.com");
   const [strategy, setStrategy] = useState<Strategy>("mobile");
   const [skipPsi, setSkipPsi] = useState(false);
 

@@ -17,6 +17,7 @@ import {
   loadLocalProspects,
   mergeProspectLists,
   saveLocalProspects,
+  setLocalProspectBaseline,
   updateLocalProspect,
   upsertLocalProspectFromAudit,
 } from "@/lib/storage/client-prospects";
@@ -199,6 +200,27 @@ export function WorkbenchApp() {
       method: "DELETE",
     }).catch(() => {});
   };
+
+  const handleSetBaseline = async (audit: AuditResult) => {
+    const updated = setLocalProspectBaseline(audit);
+    setProspects(updated);
+    await fetch("/api/prospects", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        id: audit.origin,
+        updates: { baselineAudit: audit, baselineAuditedAt: audit.auditedAt },
+      }),
+    }).catch(() => {});
+  };
+
+  const matchingProspect = currentAudit
+    ? prospects.find((p) => p.origin === currentAudit.origin || p.id === currentAudit.origin)
+    : undefined;
+  const baselineAuditForCurrent =
+    matchingProspect?.baselineAudit && matchingProspect.baselineAudit.id !== currentAudit?.id
+      ? matchingProspect.baselineAudit
+      : undefined;
 
   const navItems: Array<{ id: TabId; label: string; count?: number }> = [
     { id: "audit", label: "Audit" },
@@ -389,7 +411,10 @@ export function WorkbenchApp() {
             {/* Results or Minimal Spec Empty State */}
             {currentAudit ? (
               <AuditResultsView
+                key={currentAudit.id}
                 audit={currentAudit}
+                baselineAudit={baselineAuditForCurrent}
+                onSetBaseline={handleSetBaseline}
                 onSaveToProspects={handleSaveToProspects}
                 onOpenTeardown={(a) => {
                   setCurrentAudit(a);

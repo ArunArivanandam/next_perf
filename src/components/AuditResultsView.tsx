@@ -13,9 +13,20 @@ import {
 } from "lucide-react";
 import type { AuditResult, Finding, MetricRating } from "@/lib/audit/types";
 import { generateTeardownAssets } from "@/lib/audit/teardown";
+import {
+  BaselineDeltaCard,
+  CruxHistoryAndNavPanel,
+  DeepDiagnosticsPanel,
+  MobileDesktopSplitCard,
+  NetworkWaterfallPanel,
+  PlaybookChecklistBar,
+  TriageAndDiscrepancySection,
+} from "./AuditDeepDivePanels";
 
 interface AuditResultsViewProps {
   audit: AuditResult;
+  baselineAudit?: AuditResult;
+  onSetBaseline?: (audit: AuditResult) => void;
   onSaveToProspects: (audit: AuditResult) => Promise<void>;
   onOpenTeardown: (audit: AuditResult) => void;
   savingProspect?: boolean;
@@ -68,6 +79,8 @@ function severityDot(sev: Finding["severity"]): string {
 
 export function AuditResultsView({
   audit,
+  baselineAudit,
+  onSetBaseline,
   onSaveToProspects,
   onOpenTeardown,
   savingProspect,
@@ -77,6 +90,14 @@ export function AuditResultsView({
     audit.top3Findings[0]?.id ?? null,
   );
   const [copiedReport, setCopiedReport] = useState(false);
+  const [lcpSubpartMode, setLcpSubpartMode] = useState<"field" | "lab">("field");
+
+  const hasBothLcpSubparts =
+    Boolean(audit.field.fieldLcpSubparts) && Boolean(audit.lab.lcpSubparts?.available);
+  const activeLcpSubparts =
+    hasBothLcpSubparts && lcpSubpartMode === "lab" && audit.lab.lcpSubparts
+      ? audit.lab.lcpSubparts
+      : audit.lcpSubparts;
 
   const handleCopyMarkdown = () => {
     const assets = generateTeardownAssets(audit);
@@ -98,18 +119,18 @@ export function AuditResultsView({
 
   const subTotal = Math.max(
     1,
-    audit.lcpSubparts.ttfbMs +
-      audit.lcpSubparts.resourceLoadDelayMs +
-      audit.lcpSubparts.resourceLoadDurationMs +
-      audit.lcpSubparts.elementRenderDelayMs,
+    activeLcpSubparts.ttfbMs +
+      activeLcpSubparts.resourceLoadDelayMs +
+      activeLcpSubparts.resourceLoadDurationMs +
+      activeLcpSubparts.elementRenderDelayMs,
   );
 
   const subpartSegments = [
     {
       key: "ttfb" as const,
       label: "TTFB",
-      ms: audit.lcpSubparts.ttfbMs,
-      pct: Math.round((audit.lcpSubparts.ttfbMs / subTotal) * 100),
+      ms: activeLcpSubparts.ttfbMs,
+      pct: Math.round((activeLcpSubparts.ttfbMs / subTotal) * 100),
       barColor: "bg-zinc-700 dark:bg-zinc-300",
       dotColor: "bg-zinc-700 dark:bg-zinc-300",
       hint: "Server compute, DB waterfalls, or cache bypass",
@@ -117,8 +138,8 @@ export function AuditResultsView({
     {
       key: "resource-load-delay" as const,
       label: "Resource Load Delay",
-      ms: audit.lcpSubparts.resourceLoadDelayMs,
-      pct: Math.round((audit.lcpSubparts.resourceLoadDelayMs / subTotal) * 100),
+      ms: activeLcpSubparts.resourceLoadDelayMs,
+      pct: Math.round((activeLcpSubparts.resourceLoadDelayMs / subTotal) * 100),
       barColor: "bg-amber-500",
       dotColor: "bg-amber-500",
       hint: "Late discovery via lazy-loading, CSS bg, or client render",
@@ -126,8 +147,8 @@ export function AuditResultsView({
     {
       key: "resource-load-duration" as const,
       label: "Resource Load Duration",
-      ms: audit.lcpSubparts.resourceLoadDurationMs,
-      pct: Math.round((audit.lcpSubparts.resourceLoadDurationMs / subTotal) * 100),
+      ms: activeLcpSubparts.resourceLoadDurationMs,
+      pct: Math.round((activeLcpSubparts.resourceLoadDurationMs / subTotal) * 100),
       barColor: "bg-blue-600 dark:bg-blue-400",
       dotColor: "bg-blue-600 dark:bg-blue-400",
       hint: "Oversized asset bytes, missing AVIF/WebP, or edge miss",
@@ -135,8 +156,8 @@ export function AuditResultsView({
     {
       key: "element-render-delay" as const,
       label: "Element Render Delay",
-      ms: audit.lcpSubparts.elementRenderDelayMs,
-      pct: Math.round((audit.lcpSubparts.elementRenderDelayMs / subTotal) * 100),
+      ms: activeLcpSubparts.elementRenderDelayMs,
+      pct: Math.round((activeLcpSubparts.elementRenderDelayMs / subTotal) * 100),
       barColor: "bg-rose-600 dark:bg-rose-400",
       dotColor: "bg-rose-600 dark:bg-rose-400",
       hint: "Render-blocking head CSS/JS, webfonts, or hydration lock",
@@ -243,9 +264,32 @@ export function AuditResultsView({
               <span className="font-mono text-ink">Lead {audit.opportunityGrade}</span>
             </div>
 
-            <p className="text-[11px] text-ink-muted">
-              Audited {new Date(audit.auditedAt).toLocaleString()} · Field source:{" "}
-              <span className="font-mono">{audit.field.source}</span>
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-ink-muted">
+              <span>Audited {new Date(audit.auditedAt).toLocaleString()}</span>
+              <span>·</span>
+              <span>
+                Field:{" "}
+                <span className="font-mono text-ink-secondary">{audit.field.source}</span>
+              </span>
+              {(audit.field.source === "crux-origin" || audit.field.source === "psi-origin") && (
+                <span className="rounded-sm border border-warn-border bg-warn-bg px-1.5 py-0.5 font-mono text-[10px] text-warn">
+                  Origin fallback
+                </span>
+              )}
+              {(audit.field.source === "crux-url" || audit.field.source === "psi-url") && (
+                <span className="rounded-sm border border-ok-border bg-ok-bg px-1.5 py-0.5 font-mono text-[10px] text-ok">
+                  URL-level
+                </span>
+              )}
+              {audit.field.collectionPeriod && (
+                <>
+                  <span>·</span>
+                  <span className="font-mono">
+                    28d window: {audit.field.collectionPeriod.firstDate} →{" "}
+                    {audit.field.collectionPeriod.lastDate}
+                  </span>
+                </>
+              )}
             </p>
           </div>
 
@@ -346,6 +390,21 @@ export function AuditResultsView({
         )}
       </section>
 
+      {/* Before / After 28-Day Re-Measurement Delta */}
+      {baselineAudit && (
+        <BaselineDeltaCard
+          baseline={baselineAudit}
+          current={audit}
+          onSetBaseline={onSetBaseline}
+        />
+      )}
+
+      {/* 7-Stage Playbook Audit Checklist */}
+      <PlaybookChecklistBar audit={audit} />
+
+      {/* Frontend vs. Backend Triage & Field vs. Lab Discrepancies */}
+      <TriageAndDiscrepancySection audit={audit} />
+
       {/* Unified 4-Column CWV Strip */}
       <section className="overflow-hidden rounded-lg border border-line bg-surface">
         <div className="grid divide-y divide-line sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">
@@ -423,7 +482,104 @@ export function AuditResultsView({
             );
           })}
         </div>
+
+        {/* Secondary Telemetry Strip (FCP, Speed Index, RTT/bfcache, Page Weight, Main Thread) */}
+        <div className="grid grid-cols-2 divide-x divide-y divide-line border-t border-line bg-surface-subtle text-xs sm:grid-cols-3 lg:grid-cols-5 lg:divide-y-0">
+          <div className="px-4 py-3">
+            <div className="text-[10px] uppercase tracking-wider text-ink-muted">FCP (≤ 1.80s)</div>
+            <div className="mt-0.5 flex items-baseline gap-2 font-mono tabular-nums">
+              <span className="text-sm font-semibold text-ink">
+                {fmtMs(audit.field.fcp?.p75 ?? audit.lab.fcpMs)}
+              </span>
+              {audit.field.fcp && audit.lab.fcpMs !== undefined && (
+                <span className="text-[10px] text-ink-muted">Lab {fmtMs(audit.lab.fcpMs)}</span>
+              )}
+            </div>
+          </div>
+
+          <div className="px-4 py-3">
+            <div className="text-[10px] uppercase tracking-wider text-ink-muted">Speed Index</div>
+            <div className="mt-0.5 font-mono text-sm font-semibold tabular-nums text-ink">
+              {fmtMs(audit.lab.siMs)}
+            </div>
+          </div>
+
+          <div className="px-4 py-3">
+            <div className="text-[10px] uppercase tracking-wider text-ink-muted">
+              {audit.field.rtt ? "Field RTT / bfcache" : "Main-Thread / Bootup"}
+            </div>
+            <div className="mt-0.5 flex items-baseline gap-2 font-mono tabular-nums">
+              {audit.field.rtt ? (
+                <>
+                  <span className="text-sm font-semibold text-ink">
+                    {fmtMs(audit.field.rtt.p75)}
+                  </span>
+                  {audit.field.navigationTypes && (
+                    <span className="text-[10px] text-ink-muted">
+                      bfcache {audit.field.navigationTypes.backForwardCache}%
+                    </span>
+                  )}
+                </>
+              ) : (
+                <>
+                  <span className="text-sm font-semibold text-ink">
+                    {fmtMs(audit.lab.mainThreadWorkMs)}
+                  </span>
+                  {audit.lab.bootupTimeMs !== undefined && (
+                    <span className="text-[10px] text-ink-muted">
+                      JS {fmtMs(audit.lab.bootupTimeMs)}
+                    </span>
+                  )}
+                </>
+              )}
+            </div>
+          </div>
+
+          <div className="px-4 py-3">
+            <div className="text-[10px] uppercase tracking-wider text-ink-muted">Total Page Weight</div>
+            <div className="mt-0.5 flex items-baseline gap-2 font-mono tabular-nums">
+              <span className="text-sm font-semibold text-ink">
+                {audit.lab.totalByteWeightKb !== undefined
+                  ? audit.lab.totalByteWeightKb >= 1024
+                    ? `${(audit.lab.totalByteWeightKb / 1024).toFixed(2)} MB`
+                    : `${audit.lab.totalByteWeightKb} KB`
+                  : "—"}
+              </span>
+              {audit.lab.unusedCssKb !== undefined && audit.lab.unusedCssKb > 0 && (
+                <span className="text-[10px] text-ink-muted">
+                  {audit.lab.unusedCssKb} KB unused CSS
+                </span>
+              )}
+            </div>
+          </div>
+
+          <div className="px-4 py-3">
+            <div className="text-[10px] uppercase tracking-wider text-ink-muted">
+              Long Tasks / DOM
+            </div>
+            <div className="mt-0.5 flex items-baseline gap-2 font-mono tabular-nums">
+              <span
+                className={`text-sm font-semibold ${
+                  (audit.lab.longTasks?.length ?? 0) >= 3 ? "text-warn" : "text-ink"
+                }`}
+              >
+                {audit.lab.available ? `${audit.lab.longTasks.length} tasks` : "—"}
+              </span>
+              {audit.lab.domNodes !== undefined && (
+                <span className="text-[10px] text-ink-muted">
+                  {audit.lab.domNodes.toLocaleString()} nodes
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
       </section>
+
+      {/* Mobile vs. Desktop CrUX Comparison */}
+      <MobileDesktopSplitCard audit={audit} />
+
+      {/* CrUX Rolling History & Navigation Context */}
+      <CruxHistoryAndNavPanel audit={audit} />
 
       {/* LCP 4-Subpart Attribution */}
       <section className="overflow-hidden rounded-lg border border-line bg-surface">
@@ -432,18 +588,54 @@ export function AuditResultsView({
             <h3 className="text-sm font-semibold tracking-tight text-ink">
               LCP 4-Phase Attribution
               <span className="ml-2 font-mono text-xs font-normal tabular-nums text-ink-secondary">
-                {fmtMs(audit.lcpSubparts.totalMs)} total
+                {fmtMs(activeLcpSubparts.totalMs)} total
               </span>
             </h3>
             <p className="mt-0.5 text-xs text-ink-secondary">
               Isolates which request or rendering stage owns the LCP budget · source:{" "}
-              <span className="font-mono text-ink">{audit.lcpSubparts.source}</span>
+              <span
+                className={`font-mono ${
+                  activeLcpSubparts.source === "crux-field" ? "font-semibold text-ok" : "text-ink"
+                }`}
+              >
+                {activeLcpSubparts.source === "crux-field"
+                  ? "CrUX real-user field"
+                  : activeLcpSubparts.source}
+              </span>
             </p>
           </div>
-          <span className="rounded-sm border border-line bg-surface-subtle px-2.5 py-1 text-xs font-medium text-ink">
-            Dominant:{" "}
-            {subpartSegments.find((s) => s.key === audit.lcpSubparts.dominantPart)?.label}
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            {hasBothLcpSubparts && (
+              <div className="inline-flex rounded-md bg-surface-subtle p-0.5 text-[11px]">
+                <button
+                  type="button"
+                  onClick={() => setLcpSubpartMode("field")}
+                  className={`rounded-sm px-2 py-0.5 font-medium transition-colors ${
+                    lcpSubpartMode === "field"
+                      ? "bg-surface text-ink shadow-xs"
+                      : "text-ink-secondary hover:text-ink"
+                  }`}
+                >
+                  CrUX Field
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLcpSubpartMode("lab")}
+                  className={`rounded-sm px-2 py-0.5 font-medium transition-colors ${
+                    lcpSubpartMode === "lab"
+                      ? "bg-surface text-ink shadow-xs"
+                      : "text-ink-secondary hover:text-ink"
+                  }`}
+                >
+                  Lighthouse Lab
+                </button>
+              </div>
+            )}
+            <span className="rounded-sm border border-line bg-surface-subtle px-2.5 py-1 text-xs font-medium text-ink">
+              Dominant:{" "}
+              {subpartSegments.find((s) => s.key === activeLcpSubparts.dominantPart)?.label}
+            </span>
+          </div>
         </div>
 
         <div className="p-5">
@@ -461,7 +653,7 @@ export function AuditResultsView({
 
           <div className="mt-4 grid divide-y divide-line rounded-md border border-line sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">
             {subpartSegments.map((seg) => {
-              const isDom = seg.key === audit.lcpSubparts.dominantPart;
+              const isDom = seg.key === activeLcpSubparts.dominantPart;
               return (
                 <div
                   key={seg.key}
@@ -487,14 +679,100 @@ export function AuditResultsView({
             })}
           </div>
 
-          {audit.lcpSubparts.lcpElementSnippet && (
-            <div className="mt-4 flex items-baseline gap-2 rounded-md border border-line bg-code-bg px-3.5 py-2 text-xs">
-              <span className="shrink-0 font-medium text-ink-secondary">LCP Element</span>
-              <code className="break-all text-code-fg">{audit.lcpSubparts.lcpElementSnippet}</code>
+          {(audit.lcpSubparts.lcpElementSnippet || audit.lcpSubparts.lcpResourceUrl) && (
+            <div className="mt-4 space-y-2 rounded-md border border-line bg-code-bg px-3.5 py-2.5 text-xs">
+              {audit.lcpSubparts.lcpElementSnippet && (
+                <div className="flex items-baseline gap-2">
+                  <span className="shrink-0 font-medium text-ink-secondary">LCP Element</span>
+                  <code className="break-all text-code-fg">
+                    {audit.lcpSubparts.lcpElementSnippet}
+                  </code>
+                </div>
+              )}
+              {audit.lcpSubparts.lcpResourceUrl && (
+                <div className="flex items-baseline gap-2">
+                  <span className="shrink-0 font-medium text-ink-secondary">LCP Asset</span>
+                  <a
+                    href={audit.lcpSubparts.lcpResourceUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="break-all font-mono text-[11px] text-info hover:underline"
+                  >
+                    {audit.lcpSubparts.lcpResourceUrl}
+                  </a>
+                </div>
+              )}
+            </div>
+          )}
+
+          {audit.nextjs.images.heroCandidates.length > 0 && (
+            <div className="mt-4 overflow-hidden rounded-md border border-line">
+              <div className="flex items-center justify-between border-b border-line bg-surface-subtle px-3.5 py-2 text-[11px]">
+                <span className="font-medium text-ink">
+                  Above-the-Fold Hero &lt;img&gt; Candidates (First{" "}
+                  {audit.nextjs.images.heroCandidates.length})
+                </span>
+                <span className="font-mono text-ink-muted">
+                  preload: {audit.nextjs.images.hasImagePreload ? "yes" : "no"} · fetchpriority=high:{" "}
+                  {audit.nextjs.images.hasFetchPriorityHigh ? "yes" : "no"}
+                </span>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-[11px]">
+                  <thead className="border-b border-line bg-surface text-[10px] uppercase tracking-wider text-ink-muted">
+                    <tr>
+                      <th className="px-3 py-1.5 font-medium">Image Source</th>
+                      <th className="px-3 py-1.5 font-medium">next/image</th>
+                      <th className="px-3 py-1.5 font-medium">loading</th>
+                      <th className="px-3 py-1.5 font-medium">priority</th>
+                      <th className="px-3 py-1.5 font-medium">sized</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-line">
+                    {audit.nextjs.images.heroCandidates.map((img, idx) => (
+                      <tr key={idx}>
+                        <td className="max-w-xs truncate px-3 py-1.5 font-mono text-ink" title={img.src}>
+                          {img.src || "(inline / empty)"}
+                        </td>
+                        <td className="px-3 py-1.5 font-mono text-ink-secondary">
+                          {img.usesNextImage ? "yes" : "no"}
+                        </td>
+                        <td
+                          className={`px-3 py-1.5 font-mono ${
+                            img.loading === "lazy" ? "font-semibold text-bad" : "text-ink-secondary"
+                          }`}
+                        >
+                          {img.loading || "eager"}
+                        </td>
+                        <td
+                          className={`px-3 py-1.5 font-mono ${
+                            img.fetchPriority === "high" ? "font-semibold text-ok" : "text-ink-muted"
+                          }`}
+                        >
+                          {img.fetchPriority || "auto"}
+                        </td>
+                        <td
+                          className={`px-3 py-1.5 font-mono ${
+                            img.hasDimensions ? "text-ok" : "text-warn"
+                          }`}
+                        >
+                          {img.hasDimensions ? "yes" : "missing"}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           )}
         </div>
       </section>
+
+      {/* Visual Network Waterfall */}
+      <NetworkWaterfallPanel key={`wf-${audit.id}`} audit={audit} />
+
+      {/* INP, Main-Thread, Post-Hydration 3P, CLS & Coverage Deep Dive */}
+      <DeepDiagnosticsPanel key={audit.id} audit={audit} />
 
       {/* Ranked Root Causes (ICE Ledger) */}
       <section className="overflow-hidden rounded-lg border border-line bg-surface">
@@ -668,7 +946,11 @@ export function AuditResultsView({
               </div>
               <div className="mt-0.5 text-[11px] text-ink-secondary">
                 {audit.nextjs.payloads.rscChunkCount > 0
-                  ? `${audit.nextjs.payloads.rscChunkCount} flight chunks`
+                  ? `${audit.nextjs.payloads.rscChunkCount} chunks${
+                      audit.nextjs.payloads.rscToHtmlRatio
+                        ? ` · ${audit.nextjs.payloads.rscToHtmlRatio}% of HTML`
+                        : ""
+                    }`
                   : "Warning threshold >128 KB"}
               </div>
             </div>
@@ -688,7 +970,14 @@ export function AuditResultsView({
             </div>
 
             <div className="p-4">
-              <div className="text-[11px] text-ink-muted">Cache Status</div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] text-ink-muted">Cache Status</span>
+                {audit.nextjs.cacheHeaders.hasSetCookie && (
+                  <span className="rounded-sm border border-warn-border bg-warn-bg px-1.5 py-0.5 font-mono text-[10px] text-warn">
+                    Set-Cookie
+                  </span>
+                )}
+              </div>
               <div
                 className={`mt-1 font-mono text-base font-semibold ${
                   audit.nextjs.cacheHeaders.isCacheHit
@@ -708,8 +997,41 @@ export function AuditResultsView({
               >
                 {audit.nextjs.cacheHeaders.cacheControl ?? "No Cache-Control header"}
               </div>
+              {audit.nextjs.cacheHeaders.xNextjsStaleTime && (
+                <div className="mt-0.5 font-mono text-[10px] text-ink-muted">
+                  stale-time: {audit.nextjs.cacheHeaders.xNextjsStaleTime}s
+                </div>
+              )}
             </div>
           </div>
+
+          {audit.nextjs.renderingSignals && (
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-surface-subtle px-4 py-2.5 text-[11px]">
+              <span className="font-mono text-ink-secondary">
+                {audit.nextjs.renderingSignals.nextJsVersionHint || routerLabel}
+              </span>
+              <div className="flex items-center gap-3 font-mono text-ink-secondary">
+                <span>
+                  Suspense streaming:{" "}
+                  <strong className="text-ink">
+                    {audit.nextjs.renderingSignals.hasSuspenseStreaming
+                      ? `Yes (${audit.nextjs.renderingSignals.suspenseBoundaryCount})`
+                      : "No"}
+                  </strong>
+                </span>
+                <span>
+                  PPR:{" "}
+                  <strong
+                    className={
+                      audit.nextjs.renderingSignals.hasPprSignals ? "text-ok" : "text-ink-muted"
+                    }
+                  >
+                    {audit.nextjs.renderingSignals.hasPprSignals ? "Detected" : "No"}
+                  </strong>
+                </span>
+              </div>
+            </div>
+          )}
 
           {audit.nextjs.detectedSignals.length > 0 && (
             <div className="border-t border-line p-4">

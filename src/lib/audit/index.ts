@@ -1,8 +1,15 @@
 import { randomUUID } from "crypto";
-import { buildLcpSubparts, computeHealthAndGrade, synthesizeFindings } from "./diagnostics";
-import { fetchCruxRecord, fetchPageSpeedInsights } from "./google-apis";
+import {
+  buildAuditChecklist,
+  buildLcpSubparts,
+  computeBottleneckTriage,
+  computeHealthAndGrade,
+  detectFieldLabDiscrepancies,
+  synthesizeFindings,
+} from "./diagnostics";
+import { fetchCruxHistory, fetchCruxRecord, fetchPageSpeedInsights } from "./google-apis";
 import { inspectNextJsSite, normalizeUrl } from "./nextjs-inspector";
-import type { AuditResult, FieldData, Strategy } from "./types";
+import type { AlternateFormFactorField, AuditResult, FieldData, Strategy } from "./types";
 
 export interface RunAuditOptions {
   url: string;
@@ -26,10 +33,14 @@ export async function runFullAudit(options: RunAuditOptions): Promise<AuditResul
 
   const warnings: string[] = [];
 
-  // Run Live Next.js Inspection, CrUX API, and PSI API in parallel
-  const [nextjs, cruxRes, psiRes] = await Promise.all([
+  const otherStrategy: Strategy = strategy === "mobile" ? "desktop" : "mobile";
+
+  // Run Live Next.js Inspection, CrUX API (primary + alternate form factor), CrUX History API, and PSI API in parallel
+  const [nextjs, cruxRes, altCruxRes, cruxHistory, psiRes] = await Promise.all([
     inspectNextJsSite(normalizedUrl),
     fetchCruxRecord(normalizedUrl, origin, strategy, effectiveCruxKey),
+    fetchCruxRecord(normalizedUrl, origin, otherStrategy, effectiveCruxKey),
+    fetchCruxHistory(normalizedUrl, origin, strategy, effectiveCruxKey),
     options.skipPsi
       ? Promise.resolve({
           field: null,
@@ -62,12 +73,32 @@ export async function runFullAudit(options: RunAuditOptions): Promise<AuditResul
       : "No CrUX field data returned. Add a free Google API key in Settings to query the CrUX API directly.",
   };
 
-  const field: FieldData = cruxRes.field || psiRes.field || emptyField;
+  const baseField: FieldData = cruxRes.field || psiRes.field || emptyField;
+  const alternateFormFactor: AlternateFormFactorField | undefined = altCruxRes.field
+    ? {
+        formFactor: otherStrategy,
+        available: true,
+        source: altCruxRes.field.source,
+        overallPass: altCruxRes.field.overallPass,
+        lcpMs: altCruxRes.field.lcp?.p75,
+        inpMs: altCruxRes.field.inp?.p75,
+        cls: altCruxRes.field.cls?.p75,
+        ttfbMs: altCruxRes.field.ttfb?.p75,
+      }
+    : undefined;
+  const field: FieldData = {
+    ...baseField,
+    ...(cruxHistory ? { history: cruxHistory } : {}),
+    ...(alternateFormFactor ? { alternateFormFactor } : {}),
+  };
   const lab = psiRes.lab;
 
   const lcpSubparts = buildLcpSubparts(field, lab, nextjs);
   const findings = synthesizeFindings(field, lab, nextjs, lcpSubparts);
   const top3Findings = findings.slice(0, 3);
+  const triage = computeBottleneckTriage(field, lab, nextjs, lcpSubparts);
+  const discrepancies = detectFieldLabDiscrepancies(field, lab, nextjs);
+  const checklist = buildAuditChecklist(field, lab, nextjs, lcpSubparts, findings);
   const { healthScore, opportunityGrade } = computeHealthAndGrade(field, lab, nextjs, findings);
 
   return {
@@ -83,6 +114,9 @@ export async function runFullAudit(options: RunAuditOptions): Promise<AuditResul
     lcpSubparts,
     findings,
     top3Findings,
+    triage,
+    discrepancies,
+    checklist,
     healthScore,
     opportunityGrade,
     apiStatus: {

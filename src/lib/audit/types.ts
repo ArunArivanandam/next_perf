@@ -14,6 +14,48 @@ export interface FieldMetric {
   distribution?: Distribution;
 }
 
+export interface CruxHistoryPoint {
+  endDate: string;
+  lcpMs?: number;
+  inpMs?: number;
+  cls?: number;
+  ttfbMs?: number;
+  fcpMs?: number;
+}
+
+export interface CruxHistoryData {
+  available: boolean;
+  source: "crux-history-url" | "crux-history-origin" | "none";
+  points: CruxHistoryPoint[];
+  deltas?: {
+    lcpMs?: number;
+    inpMs?: number;
+    cls?: number;
+    ttfbMs?: number;
+  };
+}
+
+export interface NavigationTypesBreakdown {
+  navigate: number;
+  navigateCache: number;
+  reload: number;
+  restore: number;
+  backForward: number;
+  backForwardCache: number;
+  prerender: number;
+}
+
+export interface AlternateFormFactorField {
+  formFactor: Strategy;
+  available: boolean;
+  source: "crux-url" | "crux-origin" | "psi-url" | "psi-origin" | "none";
+  overallPass: boolean | null;
+  lcpMs?: number;
+  inpMs?: number;
+  cls?: number;
+  ttfbMs?: number;
+}
+
 export interface FieldData {
   available: boolean;
   source: "crux-url" | "crux-origin" | "psi-url" | "psi-origin" | "none";
@@ -28,12 +70,26 @@ export interface FieldData {
   cls?: FieldMetric; // unitless
   ttfb?: FieldMetric; // ms
   fcp?: FieldMetric; // ms
+  rtt?: FieldMetric; // ms
+  navigationTypes?: NavigationTypesBreakdown;
+  lcpResourceType?: {
+    imagePct: number;
+    textPct: number;
+  };
+  fieldLcpSubparts?: {
+    ttfbMs: number;
+    resourceLoadDelayMs: number;
+    resourceLoadDurationMs: number;
+    elementRenderDelayMs: number;
+  };
+  history?: CruxHistoryData;
+  alternateFormFactor?: AlternateFormFactorField;
   note?: string;
 }
 
 export interface LcpSubparts {
   available: boolean;
-  source: "lighthouse" | "estimated";
+  source: "crux-field" | "lighthouse" | "estimated";
   totalMs: number;
   ttfbMs: number;
   resourceLoadDelayMs: number;
@@ -48,6 +104,109 @@ export interface LongTaskItem {
   url: string;
   durationMs: number;
   startTimeMs: number;
+}
+
+export interface ThirdPartyLabSummaryItem {
+  entity: string;
+  transferKb: number;
+  blockingTimeMs: number;
+  mainThreadTimeMs: number;
+}
+
+export interface MainThreadBreakdownItem {
+  group: string;
+  groupLabel: string;
+  durationMs: number;
+}
+
+export interface ScriptBootupItem {
+  url: string;
+  totalMs: number;
+  scriptingMs: number;
+  scriptParseCompileMs: number;
+}
+
+export interface ClsCulpritItem {
+  snippet: string;
+  selector?: string;
+  score: number;
+}
+
+export interface RenderBlockingItem {
+  url: string;
+  wastedMs: number;
+  totalKb?: number;
+}
+
+export interface UnusedAssetItem {
+  url: string;
+  wastedKb: number;
+  totalKb: number;
+  wastedPercent?: number;
+}
+
+export interface ImageOpportunityItem {
+  auditId: string;
+  label: string;
+  wastedKb: number;
+  wastedMs?: number;
+  itemCount: number;
+}
+
+export interface ResourceSummaryItem {
+  resourceType: string;
+  label: string;
+  requestCount: number;
+  transferKb: number;
+}
+
+export interface CriticalChainSummary {
+  longestChainMs: number;
+  longestChainKb: number;
+  chainDepth: number;
+  leafUrl?: string;
+}
+
+export interface PreconnectOpportunity {
+  url: string;
+  wastedMs: number;
+}
+
+export interface FontDisplayIssue {
+  url: string;
+  wastedMs: number;
+}
+
+export interface BfcacheFailureReason {
+  reason: string;
+  failureType: string;
+}
+
+export interface BundleIssueItem {
+  url: string;
+  wastedKb: number;
+  type: "duplicated" | "legacy" | "uncompressed" | "unminified";
+}
+
+export interface DomTreeMetrics {
+  totalNodes: number;
+  maxDepth?: number;
+  maxChildren?: number;
+}
+
+export interface NetworkWaterfallItem {
+  url: string;
+  resourceType: string;
+  protocol: string;
+  statusCode: number;
+  priority: string;
+  transferKb: number;
+  startMs: number;
+  endMs: number;
+  durationMs: number;
+  entity?: string;
+  isThirdParty: boolean;
+  isLinkPreload?: boolean;
 }
 
 export interface LabData {
@@ -67,8 +226,33 @@ export interface LabData {
   mainThreadWorkMs?: number;
   bootupTimeMs?: number;
   domNodes?: number;
+  domMetrics?: DomTreeMetrics;
   longTasks: LongTaskItem[];
   lcpSubparts?: LcpSubparts;
+  thirdPartySummary?: ThirdPartyLabSummaryItem[];
+  mainThreadBreakdown?: MainThreadBreakdownItem[];
+  scriptBootupItems?: ScriptBootupItem[];
+  clsCulprits?: ClsCulpritItem[];
+  renderBlockingResources?: RenderBlockingItem[];
+  unusedJsItems?: UnusedAssetItem[];
+  unusedCssItems?: UnusedAssetItem[];
+  imageOpportunities?: ImageOpportunityItem[];
+  cacheTtlIssueCount?: number;
+  cacheTtlWastedKb?: number;
+  resourceSummary?: ResourceSummaryItem[];
+  networkWaterfall?: NetworkWaterfallItem[];
+  totalRequests?: number;
+  uniqueOrigins?: number;
+  primaryProtocol?: string;
+  criticalChain?: CriticalChainSummary;
+  preconnectOpportunities?: PreconnectOpportunity[];
+  fontDisplayIssues?: FontDisplayIssue[];
+  bfcacheFailureReasons?: BfcacheFailureReason[];
+  duplicatedJsKb?: number;
+  legacyJsKb?: number;
+  uncompressedKb?: number;
+  unminifiedKb?: number;
+  bundleIssues?: BundleIssueItem[];
   note?: string;
 }
 
@@ -123,6 +307,9 @@ export interface NextjsInspection {
     xVercelCache: string | null;
     xNextjsCache: string | null;
     xNextjsPrerender: string | null;
+    xNextjsStaleTime?: string | null;
+    xMatchedPath?: string | null;
+    hasSetCookie?: boolean;
     age: string | null;
     vary: string | null;
     isCacheHit: boolean | null;
@@ -132,9 +319,16 @@ export interface NextjsInspection {
     nextDataKb: number;
     rscFlightKb: number;
     rscChunkCount: number;
+    rscToHtmlRatio?: number;
     inlineScriptKb: number;
     sampledNextJsChunksKb: number;
     nextJsChunkCount: number;
+  };
+  renderingSignals?: {
+    hasSuspenseStreaming: boolean;
+    suspenseBoundaryCount: number;
+    hasPprSignals: boolean;
+    nextJsVersionHint?: string | null;
   };
   scripts: {
     total: number;
@@ -181,6 +375,31 @@ export interface Finding {
   expectedGain: string;
 }
 
+export interface BottleneckTriage {
+  primaryOwner: "backend" | "frontend" | "both" | "healthy";
+  headline: string;
+  summary: string;
+  backendScore: number;
+  frontendScore: number;
+  backendSignals: string[];
+  frontendSignals: string[];
+}
+
+export interface FieldLabDiscrepancy {
+  metric: "LCP" | "INP / TBT" | "CLS" | "TTFB" | "Scope";
+  severity: "warn" | "info";
+  fieldDisplay: string;
+  labDisplay: string;
+  reason: string;
+}
+
+export interface ChecklistStage {
+  id: "field" | "lab" | "network" | "bundle" | "render" | "server" | "data";
+  label: string;
+  status: "pass" | "warn" | "fail" | "manual";
+  summary: string;
+}
+
 export interface AuditResult {
   id: string;
   url: string;
@@ -194,6 +413,9 @@ export interface AuditResult {
   lcpSubparts: LcpSubparts;
   findings: Finding[];
   top3Findings: Finding[];
+  triage?: BottleneckTriage;
+  discrepancies?: FieldLabDiscrepancy[];
+  checklist?: ChecklistStage[];
   healthScore: number; // 0-100 composite consulting urgency score (higher = healthier)
   opportunityGrade: "A (Prime Lead)" | "B (Strong Lead)" | "C (Moderate)" | "D (Healthy / Low Urgency)";
   apiStatus: {
@@ -236,5 +458,7 @@ export interface ProspectRecord {
   cwvPass: boolean | null;
   opportunityGrade: AuditResult["opportunityGrade"];
   topBottleneck: string;
+  baselineAuditedAt?: string;
+  baselineAudit?: AuditResult;
   latestAudit?: AuditResult;
 }

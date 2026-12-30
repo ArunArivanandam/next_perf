@@ -242,10 +242,13 @@ export async function inspectNextJsSite(targetUrl: string): Promise<NextjsInspec
     const xPoweredBy = headers.get("x-powered-by");
     const xNextjsCache = headers.get("x-nextjs-cache");
     const xNextjsPrerender = headers.get("x-nextjs-prerender");
+    const xNextjsStaleTime = headers.get("x-nextjs-stale-time");
+    const xMatchedPath = headers.get("x-matched-path");
     const xVercelCache = headers.get("x-vercel-cache");
     const varyHeader = headers.get("vary");
     const cacheControl = headers.get("cache-control");
     const ageHeader = headers.get("age");
+    const hasSetCookie = Boolean(headers.get("set-cookie"));
 
     if (xPoweredBy?.toLowerCase().includes("next.js")) {
       detectedSignals.push(`Header x-powered-by: ${xPoweredBy}`);
@@ -255,6 +258,12 @@ export async function inspectNextJsSite(targetUrl: string): Promise<NextjsInspec
     }
     if (xNextjsPrerender) {
       detectedSignals.push(`Header x-nextjs-prerender: ${xNextjsPrerender}`);
+    }
+    if (xNextjsStaleTime) {
+      detectedSignals.push(`Header x-nextjs-stale-time: ${xNextjsStaleTime}`);
+    }
+    if (xMatchedPath) {
+      detectedSignals.push(`Header x-matched-path: ${xMatchedPath}`);
     }
     if (varyHeader?.toLowerCase().includes("rsc") || varyHeader?.toLowerCase().includes("next-router")) {
       detectedSignals.push(`Vary header includes Next.js App Router RSC negotiation`);
@@ -498,7 +507,36 @@ export async function inspectNextJsSite(targetUrl: string): Promise<NextjsInspec
       cacheStatusRaw.includes("MISS") ||
       cacheStatusRaw.includes("BYPASS") ||
       Boolean(cacheControl?.toLowerCase().includes("no-store")) ||
-      Boolean(cacheControl?.toLowerCase().includes("private"));
+      Boolean(cacheControl?.toLowerCase().includes("private")) ||
+      (hasSetCookie && isCacheHit !== true);
+
+    // App Router streaming, Suspense boundaries, PPR & Next.js version hints
+    const suspenseMatches = html.match(/<template\s+id=["']B:|<!--\$\?-->/g);
+    const suspenseBoundaryCount = suspenseMatches ? suspenseMatches.length : 0;
+    const hasSuspenseStreaming =
+      suspenseBoundaryCount > 0 || html.includes("$RC(") || html.includes("$RS(");
+    const hasPprSignals = Boolean(xNextjsPrerender) && hasSuspenseStreaming;
+    const nextJsVersionHint =
+      xNextjsPrerender || xNextjsStaleTime
+        ? "Next.js 15+ (prerender/stale-time headers)"
+        : hasAppRouterMarker
+          ? "Next.js 13–15+ (App Router)"
+          : hasPagesMarker
+            ? "Next.js (Pages Router)"
+            : null;
+
+    if (hasPprSignals) {
+      detectedSignals.push(`PPR / Prerender + Suspense streaming (${suspenseBoundaryCount} boundaries)`);
+    } else if (hasSuspenseStreaming) {
+      detectedSignals.push(`React Suspense streaming (${suspenseBoundaryCount} boundaries)`);
+    }
+    if (hasSetCookie) {
+      detectedSignals.push("Response sets Set-Cookie header (can bypass CDN cache)");
+    }
+
+    const rscFlightKb = Math.round((rscFlightBytes / 1024) * 10) / 10;
+    const rscToHtmlRatio =
+      htmlSizeKb > 0 && rscFlightKb > 0 ? Math.min(100, Math.round((rscFlightKb / htmlSizeKb) * 100)) : 0;
 
     // Sample sizes of Next.js JS chunks in parallel
     const sampledNextJsChunksKb = await sampleChunkSizes(finalOrigin, nextJsChunkUrls);
@@ -523,6 +561,9 @@ export async function inspectNextJsSite(targetUrl: string): Promise<NextjsInspec
         xVercelCache,
         xNextjsCache,
         xNextjsPrerender,
+        xNextjsStaleTime,
+        xMatchedPath,
+        hasSetCookie,
         age: ageHeader,
         vary: varyHeader,
         isCacheHit,
@@ -530,11 +571,18 @@ export async function inspectNextJsSite(targetUrl: string): Promise<NextjsInspec
       },
       payloads: {
         nextDataKb,
-        rscFlightKb: Math.round((rscFlightBytes / 1024) * 10) / 10,
+        rscFlightKb,
         rscChunkCount,
+        rscToHtmlRatio,
         inlineScriptKb: Math.round((inlineScriptBytes / 1024) * 10) / 10,
         sampledNextJsChunksKb,
         nextJsChunkCount: nextJsChunkUrls.length,
+      },
+      renderingSignals: {
+        hasSuspenseStreaming,
+        suspenseBoundaryCount,
+        hasPprSignals,
+        nextJsVersionHint,
       },
       scripts: {
         total: totalScripts,
@@ -582,6 +630,9 @@ export async function inspectNextJsSite(targetUrl: string): Promise<NextjsInspec
         xVercelCache: null,
         xNextjsCache: null,
         xNextjsPrerender: null,
+        xNextjsStaleTime: null,
+        xMatchedPath: null,
+        hasSetCookie: false,
         age: null,
         vary: null,
         isCacheHit: null,
@@ -591,9 +642,16 @@ export async function inspectNextJsSite(targetUrl: string): Promise<NextjsInspec
         nextDataKb: 0,
         rscFlightKb: 0,
         rscChunkCount: 0,
+        rscToHtmlRatio: 0,
         inlineScriptKb: 0,
         sampledNextJsChunksKb: 0,
         nextJsChunkCount: 0,
+      },
+      renderingSignals: {
+        hasSuspenseStreaming: false,
+        suspenseBoundaryCount: 0,
+        hasPprSignals: false,
+        nextJsVersionHint: null,
       },
       scripts: {
         total: 0,

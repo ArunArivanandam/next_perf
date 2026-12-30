@@ -69,6 +69,8 @@ export function prospectFromAudit(
     cwvPass: audit.field.overallPass,
     opportunityGrade: audit.opportunityGrade,
     topBottleneck: audit.top3Findings[0]?.title || "No critical bottleneck detected",
+    baselineAuditedAt: existing?.baselineAuditedAt || existing?.latestAudit?.auditedAt || audit.auditedAt,
+    baselineAudit: existing?.baselineAudit || existing?.latestAudit || audit,
     latestAudit: audit,
   };
 }

@@ -36,6 +36,8 @@ export function buildProspectFromAudit(
     cwvPass: audit.field.overallPass,
     opportunityGrade: audit.opportunityGrade,
     topBottleneck: audit.top3Findings[0]?.title || "No critical bottleneck detected",
+    baselineAuditedAt: existing?.baselineAuditedAt || existing?.latestAudit?.auditedAt || audit.auditedAt,
+    baselineAudit: existing?.baselineAudit || existing?.latestAudit || audit,
     latestAudit: audit,
   };
 }
@@ -108,6 +110,28 @@ export function updateLocalProspect(
 export function deleteLocalProspect(id: string): ProspectRecord[] {
   const current = loadLocalProspects();
   const next = current.filter((p) => p.id !== id && p.origin !== id);
+  saveLocalProspects(next);
+  return next;
+}
+
+export function setLocalProspectBaseline(audit: AuditResult): ProspectRecord[] {
+  const current = loadLocalProspects();
+  const idx = current.findIndex((p) => p.origin === audit.origin || p.id === audit.origin);
+  if (idx >= 0) {
+    const next = current.map((p, i) =>
+      i === idx
+        ? {
+            ...p,
+            baselineAudit: audit,
+            baselineAuditedAt: audit.auditedAt,
+          }
+        : p,
+    );
+    saveLocalProspects(next);
+    return next;
+  }
+  const record = buildProspectFromAudit(audit);
+  const next = [record, ...current];
   saveLocalProspects(next);
   return next;
 }

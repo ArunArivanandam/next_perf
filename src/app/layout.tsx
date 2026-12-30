@@ -36,7 +36,7 @@ export default function RootLayout({
         />
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
-      <body className="min-h-screen bg-[var(--bg)] text-[var(--fg)] antialiased selection:bg-[var(--fg)] selection:text-[var(--bg)]">
+      <body className="min-h-screen bg-canvas text-ink antialiased selection:bg-ink selection:text-canvas">
         {children}
       </body>
     </html>

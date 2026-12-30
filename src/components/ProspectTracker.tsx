@@ -219,29 +219,29 @@ export function ProspectTracker({
   return (
     <div className="space-y-6">
       {/* Unified KPI Band */}
-      <section className="overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)]">
-        <div className="grid divide-y divide-[var(--border)] sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">
+      <section className="overflow-hidden rounded-lg border border-line bg-surface">
+        <div className="grid divide-y divide-line sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">
           <div className="p-4">
-            <div className="text-[11px] text-[var(--fg-muted)]">Tracked Sites</div>
-            <div className="tabular mt-1 font-mono text-2xl font-semibold text-[var(--fg)]">
+            <div className="text-[11px] text-ink-muted">Tracked Sites</div>
+            <div className="mt-1 font-mono text-2xl font-semibold tabular-nums text-ink">
               {stats.total}
             </div>
           </div>
           <div className="p-4">
-            <div className="text-[11px] text-[var(--fg-muted)]">Confirmed Next.js</div>
-            <div className="tabular mt-1 font-mono text-2xl font-semibold text-[var(--fg)]">
+            <div className="text-[11px] text-ink-muted">Confirmed Next.js</div>
+            <div className="mt-1 font-mono text-2xl font-semibold tabular-nums text-ink">
               {stats.nextjsCount}
             </div>
           </div>
           <div className="p-4">
-            <div className="text-[11px] text-[var(--fg-muted)]">Grade A Leads</div>
-            <div className="tabular mt-1 font-mono text-2xl font-semibold text-[var(--fg)]">
+            <div className="text-[11px] text-ink-muted">Grade A Leads</div>
+            <div className="mt-1 font-mono text-2xl font-semibold tabular-nums text-ink">
               {stats.primeCount}
             </div>
           </div>
           <div className="p-4">
-            <div className="text-[11px] text-[var(--fg-muted)]">Outreach Sent</div>
-            <div className="tabular mt-1 font-mono text-2xl font-semibold text-[var(--fg)]">
+            <div className="text-[11px] text-ink-muted">Outreach Sent</div>
+            <div className="mt-1 font-mono text-2xl font-semibold tabular-nums text-ink">
               {stats.teardownsSent}
             </div>
           </div>
@@ -250,24 +250,22 @@ export function ProspectTracker({
 
       {/* Collapsible Batch URL Screener */}
       {batchOpen && (
-        <section className="overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)]">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] px-5 py-3.5">
+        <section className="overflow-hidden rounded-lg border border-line bg-surface">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-3.5">
             <div>
-              <h3 className="text-sm font-semibold tracking-[-0.01em] text-[var(--fg)]">
-                Batch Screener
-              </h3>
-              <p className="text-xs text-[var(--fg-secondary)]">
+              <h3 className="text-sm font-semibold tracking-tight text-ink">Batch Screener</h3>
+              <p className="text-xs text-ink-secondary">
                 Paste URLs (one per line or comma-separated) to detect Next.js, cache headers,
                 payloads, and Core Web Vitals.
               </p>
             </div>
             <div className="flex items-center gap-4">
-              <label className="flex cursor-pointer items-center gap-2 text-xs text-[var(--fg-secondary)]">
+              <label className="flex cursor-pointer items-center gap-2 text-xs text-ink-secondary">
                 <input
                   type="checkbox"
                   checked={fastMode}
                   onChange={(e) => setFastMode(e.target.checked)}
-                  className="h-3.5 w-3.5 rounded border-[var(--border-strong)] accent-[var(--accent)]"
+                  className="h-3.5 w-3.5 rounded-sm border-line-strong accent-accent"
                 />
                 <span>Skip Lighthouse lab run</span>
               </label>
@@ -276,7 +274,7 @@ export function ProspectTracker({
                   type="button"
                   onClick={() => setBatchOpen(false)}
                   aria-label="Close batch screener"
-                  className="rounded p-1 text-[var(--fg-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--fg)]"
+                  className="rounded-sm p-1 text-ink-muted hover:bg-surface-hover hover:text-ink"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -289,8 +287,8 @@ export function ProspectTracker({
               value={batchInput}
               onChange={(e) => setBatchInput(e.target.value)}
               rows={3}
-              placeholder={"https://vercel.com\nhttps://cal.com\nhttps://linear.app"}
-              className="w-full rounded-md border border-[var(--border)] bg-[var(--bg)] p-3 font-mono text-xs text-[var(--fg)] placeholder:text-[var(--fg-muted)] focus:border-[var(--border-strong)] focus:outline-none"
+              placeholder={"https://vercel.com\nhttps://nextjs.org\nhttps://linear.app"}
+              className="w-full rounded-md border border-line bg-canvas p-3 font-mono text-xs text-ink placeholder:text-ink-muted focus:border-line-strong focus:outline-hidden"
             />
 
             <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
@@ -299,7 +297,7 @@ export function ProspectTracker({
                   type="button"
                   onClick={handleBatchScreen}
                   disabled={runningBatch || !batchInput.trim()}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-md bg-[var(--accent)] px-3.5 text-xs font-medium text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)] disabled:opacity-40"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-md bg-accent px-3.5 text-xs font-medium text-accent-fg transition-colors hover:bg-accent-hover disabled:opacity-40"
                 >
                   {runningBatch ? (
                     <>
@@ -314,9 +312,9 @@ export function ProspectTracker({
                   )}
                 </button>
                 {batchProgress && (
-                  <span className="tabular text-xs text-[var(--fg-secondary)]">
+                  <span className="text-xs tabular-nums text-ink-secondary">
                     {batchProgress.done}/{batchProgress.total} ·{" "}
-                    <span className="font-mono text-[var(--fg)]">{batchProgress.currentUrl}</span>
+                    <span className="font-mono text-ink">{batchProgress.currentUrl}</span>
                   </span>
                 )}
               </div>
@@ -326,9 +324,9 @@ export function ProspectTracker({
       )}
 
       {/* Prospects Table */}
-      <section className="overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)]">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] px-5 py-3">
-          <div className="inline-flex rounded-md bg-[var(--surface-subtle)] p-0.5">
+      <section className="overflow-hidden rounded-lg border border-line bg-surface">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3">
+          <div className="inline-flex rounded-md bg-surface-subtle p-0.5">
             {(
               [
                 ["all", "All"],
@@ -341,10 +339,10 @@ export function ProspectTracker({
                 key={key}
                 type="button"
                 onClick={() => setFilter(key)}
-                className={`rounded px-2.5 py-1 text-xs font-medium transition-colors ${
+                className={`rounded-sm px-2.5 py-1 text-xs font-medium transition-colors ${
                   filter === key
-                    ? "bg-[var(--surface)] text-[var(--fg)] shadow-xs"
-                    : "text-[var(--fg-secondary)] hover:text-[var(--fg)]"
+                    ? "bg-surface text-ink shadow-xs"
+                    : "text-ink-secondary hover:text-ink"
                 }`}
               >
                 {label}
@@ -357,7 +355,7 @@ export function ProspectTracker({
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
               aria-label="Sort prospects"
-              className="h-8 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs text-[var(--fg)] focus:border-[var(--border-strong)] focus:outline-none"
+              className="h-8 rounded-md border border-line bg-surface px-2.5 text-xs text-ink focus:border-line-strong focus:outline-hidden"
             >
               <option value="lcp">Sort: Worst LCP</option>
               <option value="inp">Sort: Worst INP / TBT</option>
@@ -369,7 +367,7 @@ export function ProspectTracker({
               <button
                 type="button"
                 onClick={() => setBatchOpen(true)}
-                className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--fg)] transition-colors hover:border-[var(--border-strong)]"
+                className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line bg-surface px-3 text-xs font-medium text-ink transition-colors hover:border-line-strong"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Batch Screen
@@ -380,7 +378,7 @@ export function ProspectTracker({
               type="button"
               onClick={handleExportCsv}
               disabled={prospects.length === 0}
-              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--fg-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--fg)] disabled:opacity-40"
+              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line bg-surface px-3 text-xs font-medium text-ink-secondary transition-colors hover:border-line-strong hover:text-ink disabled:opacity-40"
             >
               <Download className="h-3.5 w-3.5" />
               CSV
@@ -389,14 +387,14 @@ export function ProspectTracker({
         </div>
 
         {filteredProspects.length === 0 ? (
-          <div className="px-6 py-12 text-center text-xs text-[var(--fg-muted)]">
+          <div className="px-6 py-12 text-center text-xs text-ink-muted">
             No matching prospects yet. Audit a site or paste URLs into the Batch Screener to build
             your pipeline.
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-[var(--border)] bg-[var(--surface-subtle)] text-[10px] uppercase tracking-[0.06em] text-[var(--fg-muted)]">
+              <thead className="border-b border-line bg-surface-subtle text-[10px] uppercase tracking-wider text-ink-muted">
                 <tr>
                   <th className="px-5 py-2.5 font-medium">Site</th>
                   <th className="px-3 py-2.5 font-medium">Stack</th>
@@ -408,53 +406,53 @@ export function ProspectTracker({
                   <th className="px-5 py-2.5 text-right font-medium">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[var(--border)]">
+              <tbody className="divide-y divide-line">
                 {filteredProspects.map((p) => (
-                  <tr key={p.id} className="transition-colors hover:bg-[var(--surface-hover)]">
+                  <tr key={p.id} className="transition-colors hover:bg-surface-hover">
                     <td className="px-5 py-3">
-                      <div className="font-medium text-[var(--fg)]">{p.companyName}</div>
-                      <div className="font-mono text-[11px] text-[var(--fg-muted)]">{p.origin}</div>
+                      <div className="font-medium text-ink">{p.companyName}</div>
+                      <div className="font-mono text-[11px] text-ink-muted">{p.origin}</div>
                     </td>
                     <td className="px-3 py-3">
-                      <span className="font-mono text-[11px] text-[var(--fg-secondary)]">
+                      <span className="font-mono text-[11px] text-ink-secondary">
                         {p.isNextJs ? p.routerType : "non-next"}
                       </span>
                     </td>
                     <td
-                      className={`tabular px-3 py-3 font-mono font-medium ${
+                      className={`px-3 py-3 font-mono font-medium tabular-nums ${
                         p.p75LcpMs !== null && p.p75LcpMs > 4000
-                          ? "text-[var(--bad)]"
+                          ? "text-bad"
                           : p.p75LcpMs !== null && p.p75LcpMs > 2500
-                            ? "text-[var(--warn)]"
-                            : "text-[var(--fg)]"
+                            ? "text-warn"
+                            : "text-ink"
                       }`}
                     >
                       {fmtMs(p.p75LcpMs)}
                     </td>
                     <td
-                      className={`tabular px-3 py-3 font-mono font-medium ${
+                      className={`px-3 py-3 font-mono font-medium tabular-nums ${
                         p.p75InpMs !== null && p.p75InpMs > 500
-                          ? "text-[var(--bad)]"
+                          ? "text-bad"
                           : p.p75InpMs !== null && p.p75InpMs > 200
-                            ? "text-[var(--warn)]"
-                            : "text-[var(--fg)]"
+                            ? "text-warn"
+                            : "text-ink"
                       }`}
                     >
                       {fmtMs(p.p75InpMs)}
                     </td>
                     <td
-                      className={`tabular px-3 py-3 font-mono ${
-                        p.measuredTtfbMs > 800 ? "text-[var(--warn)]" : "text-[var(--fg-secondary)]"
+                      className={`px-3 py-3 font-mono tabular-nums ${
+                        p.measuredTtfbMs > 800 ? "text-warn" : "text-ink-secondary"
                       }`}
                     >
                       {fmtMs(p.measuredTtfbMs)}
                     </td>
-                    <td className="max-w-[240px] px-3 py-3">
-                      <div className="font-mono text-[11px] font-medium text-[var(--fg)]">
+                    <td className="max-w-60 px-3 py-3">
+                      <div className="font-mono text-[11px] font-medium text-ink">
                         {p.opportunityGrade}
                       </div>
                       <div
-                        className="truncate text-[11px] text-[var(--fg-secondary)]"
+                        className="truncate text-[11px] text-ink-secondary"
                         title={p.topBottleneck}
                       >
                         {p.topBottleneck}
@@ -468,7 +466,7 @@ export function ProspectTracker({
                             outreachStatus: e.target.value as OutreachStatus,
                           })
                         }
-                        className="h-7 rounded border border-[var(--border)] bg-[var(--surface)] px-2 text-[11px] text-[var(--fg)] focus:border-[var(--border-strong)] focus:outline-none"
+                        className="h-7 rounded-sm border border-line bg-surface px-2 text-[11px] text-ink focus:border-line-strong focus:outline-hidden"
                       >
                         {OUTREACH_STATUSES.map((s) => (
                           <option key={s} value={s}>
@@ -484,7 +482,7 @@ export function ProspectTracker({
                             <button
                               type="button"
                               onClick={() => onSelectAudit(p.latestAudit!)}
-                              className="rounded p-1.5 text-[var(--fg-muted)] transition-colors hover:bg-[var(--surface-subtle)] hover:text-[var(--fg)]"
+                              className="rounded-sm p-1.5 text-ink-muted transition-colors hover:bg-surface-subtle hover:text-ink"
                               title="Inspect full audit"
                             >
                               <Eye className="h-3.5 w-3.5" />
@@ -492,7 +490,7 @@ export function ProspectTracker({
                             <button
                               type="button"
                               onClick={() => onOpenTeardown(p.latestAudit!)}
-                              className="rounded p-1.5 text-[var(--fg-muted)] transition-colors hover:bg-[var(--surface-subtle)] hover:text-[var(--fg)]"
+                              className="rounded-sm p-1.5 text-ink-muted transition-colors hover:bg-surface-subtle hover:text-ink"
                               title="Open teardown script"
                             >
                               <Video className="h-3.5 w-3.5" />
@@ -502,7 +500,7 @@ export function ProspectTracker({
                         <button
                           type="button"
                           onClick={() => onOpenProposal(p)}
-                          className="rounded p-1.5 text-[var(--fg-muted)] transition-colors hover:bg-[var(--surface-subtle)] hover:text-[var(--fg)]"
+                          className="rounded-sm p-1.5 text-ink-muted transition-colors hover:bg-surface-subtle hover:text-ink"
                           title="Build ROI proposal"
                         >
                           <FileSpreadsheet className="h-3.5 w-3.5" />
@@ -511,7 +509,7 @@ export function ProspectTracker({
                           type="button"
                           onClick={() => handleReaudit(p)}
                           disabled={reauditingId === p.id}
-                          className="rounded p-1.5 text-[var(--fg-muted)] transition-colors hover:bg-[var(--surface-subtle)] hover:text-[var(--fg)] disabled:opacity-40"
+                          className="rounded-sm p-1.5 text-ink-muted transition-colors hover:bg-surface-subtle hover:text-ink disabled:opacity-40"
                           title="Run full PSI + CrUX re-audit"
                         >
                           <RefreshCw
@@ -521,7 +519,7 @@ export function ProspectTracker({
                         <button
                           type="button"
                           onClick={() => onDeleteProspect(p.id)}
-                          className="rounded p-1.5 text-[var(--fg-muted)] transition-colors hover:bg-[var(--bad-bg)] hover:text-[var(--bad)]"
+                          className="rounded-sm p-1.5 text-ink-muted transition-colors hover:bg-bad-bg hover:text-bad"
                           title="Delete prospect"
                         >
                           <Trash2 className="h-3.5 w-3.5" />

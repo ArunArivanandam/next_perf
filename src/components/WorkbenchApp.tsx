@@ -43,7 +43,7 @@ function BrandMark() {
       viewBox="0 0 20 20"
       fill="none"
       aria-hidden="true"
-      className="shrink-0 text-[var(--fg)]"
+      className="shrink-0 text-ink"
     >
       <rect x="2" y="2" width="16" height="16" rx="3.5" stroke="currentColor" strokeWidth="1.5" />
       <path
@@ -213,9 +213,9 @@ export function WorkbenchApp() {
   const recentAuditedProspects = prospects.filter((p) => p.latestAudit).slice(0, 5);
 
   return (
-    <div className="min-h-screen bg-[var(--bg)] text-[var(--fg)]">
+    <div className="min-h-screen bg-canvas text-ink">
       {/* Top Bar */}
-      <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--surface)]/95 backdrop-blur-md">
+      <header className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur-md">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
           <div className="flex items-center gap-6">
             <button
@@ -224,9 +224,7 @@ export function WorkbenchApp() {
               className="flex items-center gap-2.5 text-left"
             >
               <BrandMark />
-              <span className="text-sm font-semibold tracking-[-0.02em] text-[var(--fg)]">
-                NextPerf
-              </span>
+              <span className="text-sm font-semibold tracking-tight text-ink">NextPerf</span>
             </button>
 
             <nav className="flex items-center gap-1" aria-label="Primary">
@@ -238,20 +236,16 @@ export function WorkbenchApp() {
                     type="button"
                     onClick={() => setActiveTab(item.id)}
                     className={`relative flex h-14 items-center gap-1.5 px-3 text-[13px] font-medium transition-colors ${
-                      isActive
-                        ? "text-[var(--fg)]"
-                        : "text-[var(--fg-secondary)] hover:text-[var(--fg)]"
+                      isActive ? "text-ink" : "text-ink-secondary hover:text-ink"
                     }`}
                   >
                     <span>{item.label}</span>
                     {item.count !== undefined && item.count > 0 && (
-                      <span className="tabular rounded bg-[var(--surface-subtle)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--fg-secondary)]">
+                      <span className="rounded-sm bg-surface-subtle px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-ink-secondary">
                         {item.count}
                       </span>
                     )}
-                    {isActive && (
-                      <span className="absolute inset-x-3 bottom-0 h-[2px] bg-[var(--fg)]" />
-                    )}
+                    {isActive && <span className="absolute inset-x-3 bottom-0 h-0.5 bg-ink" />}
                   </button>
                 );
               })}
@@ -261,7 +255,7 @@ export function WorkbenchApp() {
           <div className="flex items-center gap-2">
             <Link
               href="/screen"
-              className="hidden items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-xs font-medium text-[var(--fg-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--fg)] sm:inline-flex"
+              className="hidden items-center gap-1 rounded-md border border-line bg-surface px-2.5 py-1.5 text-xs font-medium text-ink-secondary transition-colors hover:border-line-strong hover:text-ink sm:inline-flex"
               title="Open Public CWV Screener"
             >
               Screener
@@ -271,12 +265,10 @@ export function WorkbenchApp() {
             <button
               type="button"
               onClick={() => setSettingsOpen(true)}
-              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--fg-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--fg)]"
+              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line bg-surface px-2.5 text-xs font-medium text-ink-secondary transition-colors hover:border-line-strong hover:text-ink"
             >
               <span
-                className={`h-1.5 w-1.5 rounded-full ${
-                  psiApiKey ? "bg-[var(--ok)]" : "bg-[var(--border-strong)]"
-                }`}
+                className={`h-1.5 w-1.5 rounded-full ${psiApiKey ? "bg-ok" : "bg-line-strong"}`}
               />
               <Settings2 className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">{psiApiKey ? "API Active" : "Settings"}</span>
@@ -298,35 +290,33 @@ export function WorkbenchApp() {
                   e.preventDefault();
                   handleRunAudit();
                 }}
-                className="flex flex-col overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)] shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-colors focus-within:border-[var(--border-strong)] md:flex-row md:items-center"
+                className="flex flex-col overflow-hidden rounded-lg border border-line bg-surface shadow-2xs transition-colors focus-within:border-line-strong md:flex-row md:items-center"
               >
                 <div className="flex flex-1 items-center px-3.5">
-                  <span className="mr-2 select-none font-mono text-xs text-[var(--fg-muted)]">
-                    URL
-                  </span>
+                  <span className="mr-2 select-none font-mono text-xs text-ink-muted">URL</span>
                   <input
                     type="text"
                     value={urlInput}
                     onChange={(e) => setUrlInput(e.target.value)}
                     placeholder="https://target-site.com"
                     aria-label="Target URL"
-                    className="h-11 w-full bg-transparent font-mono text-sm text-[var(--fg)] placeholder:text-[var(--fg-muted)] focus:outline-none"
+                    className="h-11 w-full bg-transparent font-mono text-sm text-ink placeholder:text-ink-muted focus:outline-hidden"
                   />
                 </div>
 
-                <div className="flex items-center justify-between gap-2 border-t border-[var(--border)] px-2.5 py-2 md:border-l md:border-t-0 md:py-1.5">
+                <div className="flex items-center justify-between gap-2 border-t border-line px-2.5 py-2 md:border-t-0 md:border-l md:py-1.5">
                   <div
-                    className="inline-flex rounded-md bg-[var(--surface-subtle)] p-0.5"
+                    className="inline-flex rounded-md bg-surface-subtle p-0.5"
                     role="group"
                     aria-label="Device strategy"
                   >
                     <button
                       type="button"
                       onClick={() => setStrategy("mobile")}
-                      className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium transition-colors ${
+                      className={`inline-flex items-center gap-1.5 rounded-sm px-2.5 py-1 text-xs font-medium transition-colors ${
                         strategy === "mobile"
-                          ? "bg-[var(--surface)] text-[var(--fg)] shadow-xs"
-                          : "text-[var(--fg-secondary)] hover:text-[var(--fg)]"
+                          ? "bg-surface text-ink shadow-xs"
+                          : "text-ink-secondary hover:text-ink"
                       }`}
                     >
                       <Smartphone className="h-3.5 w-3.5" />
@@ -335,10 +325,10 @@ export function WorkbenchApp() {
                     <button
                       type="button"
                       onClick={() => setStrategy("desktop")}
-                      className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium transition-colors ${
+                      className={`inline-flex items-center gap-1.5 rounded-sm px-2.5 py-1 text-xs font-medium transition-colors ${
                         strategy === "desktop"
-                          ? "bg-[var(--surface)] text-[var(--fg)] shadow-xs"
-                          : "text-[var(--fg-secondary)] hover:text-[var(--fg)]"
+                          ? "bg-surface text-ink shadow-xs"
+                          : "text-ink-secondary hover:text-ink"
                       }`}
                     >
                       <Monitor className="h-3.5 w-3.5" />
@@ -349,7 +339,7 @@ export function WorkbenchApp() {
                   <button
                     type="submit"
                     disabled={loadingAudit || !urlInput.trim()}
-                    className="inline-flex h-8 items-center gap-1.5 rounded-md bg-[var(--accent)] px-4 text-xs font-medium text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)] disabled:opacity-40"
+                    className="inline-flex h-8 items-center gap-1.5 rounded-md bg-accent px-4 text-xs font-medium text-accent-fg transition-colors hover:bg-accent-hover disabled:opacity-40"
                   >
                     {loadingAudit ? (
                       <>
@@ -368,33 +358,33 @@ export function WorkbenchApp() {
 
               <div className="mt-2.5 flex flex-wrap items-center justify-between gap-3 px-0.5 text-xs">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <span className="text-[var(--fg-muted)]">Examples:</span>
+                  <span className="text-ink-muted">Examples:</span>
                   {SAMPLE_URLS.map((s) => (
                     <button
                       key={s.url}
                       type="button"
                       onClick={() => handleRunAudit(s.url)}
                       disabled={loadingAudit}
-                      className="font-mono text-[11px] text-[var(--fg-secondary)] underline decoration-[var(--border-strong)] underline-offset-4 transition-colors hover:text-[var(--fg)] hover:decoration-[var(--fg)] disabled:opacity-40"
+                      className="font-mono text-[11px] text-ink-secondary underline decoration-line-strong underline-offset-4 transition-colors hover:text-ink hover:decoration-ink disabled:opacity-40"
                     >
                       {s.label}
                     </button>
                   ))}
                 </div>
 
-                <label className="flex cursor-pointer items-center gap-2 text-[var(--fg-secondary)]">
+                <label className="flex cursor-pointer items-center gap-2 text-ink-secondary">
                   <input
                     type="checkbox"
                     checked={skipPsi}
                     onChange={(e) => setSkipPsi(e.target.checked)}
-                    className="h-3.5 w-3.5 rounded border-[var(--border-strong)] accent-[var(--accent)]"
+                    className="h-3.5 w-3.5 rounded-sm border-line-strong accent-accent"
                   />
                   <span>Skip Lighthouse lab run (HTTP + Next.js + CrUX only)</span>
                 </label>
               </div>
 
               {auditError && (
-                <div className="mt-3 rounded-md border border-[var(--bad-border)] bg-[var(--bad-bg)] px-3.5 py-2.5 text-xs text-[var(--bad)]">
+                <div className="mt-3 rounded-md border border-bad-border bg-bad-bg px-3.5 py-2.5 text-xs text-bad">
                   {auditError}
                 </div>
               )}
@@ -419,19 +409,19 @@ export function WorkbenchApp() {
               />
             ) : (
               <div className="space-y-6">
-                <div className="overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)]">
-                  <div className="border-b border-[var(--border)] px-5 py-4">
-                    <h1 className="text-base font-semibold tracking-[-0.02em] text-[var(--fg)]">
+                <div className="overflow-hidden rounded-lg border border-line bg-surface">
+                  <div className="border-b border-line px-5 py-4">
+                    <h1 className="text-base font-semibold tracking-tight text-ink">
                       Next.js Performance Diagnostic
                     </h1>
-                    <p className="mt-1 max-w-2xl text-xs leading-relaxed text-[var(--fg-secondary)]">
+                    <p className="mt-1 max-w-2xl text-xs leading-relaxed text-ink-secondary">
                       Enter a production URL to inspect real-user Core Web Vitals, break down LCP
                       into its four timing phases, measure serialized hydration payloads, and rank
                       engineering fixes.
                     </p>
                   </div>
 
-                  <div className="grid divide-y divide-[var(--border)] sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">
+                  <div className="grid divide-y divide-line sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">
                     {[
                       {
                         step: "01",
@@ -455,13 +445,9 @@ export function WorkbenchApp() {
                       },
                     ].map((item) => (
                       <div key={item.step} className="p-5">
-                        <div className="font-mono text-[11px] text-[var(--fg-muted)]">
-                          {item.step}
-                        </div>
-                        <h2 className="mt-2 text-[13px] font-semibold text-[var(--fg)]">
-                          {item.title}
-                        </h2>
-                        <p className="mt-1.5 text-xs leading-relaxed text-[var(--fg-secondary)]">
+                        <div className="font-mono text-[11px] text-ink-muted">{item.step}</div>
+                        <h2 className="mt-2 text-[13px] font-semibold text-ink">{item.title}</h2>
+                        <p className="mt-1.5 text-xs leading-relaxed text-ink-secondary">
                           {item.desc}
                         </p>
                       </div>
@@ -470,20 +456,20 @@ export function WorkbenchApp() {
                 </div>
 
                 {recentAuditedProspects.length > 0 && (
-                  <div className="overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)]">
-                    <div className="flex items-center justify-between border-b border-[var(--border)] px-5 py-3">
-                      <span className="text-xs font-medium text-[var(--fg-secondary)]">
+                  <div className="overflow-hidden rounded-lg border border-line bg-surface">
+                    <div className="flex items-center justify-between border-b border-line px-5 py-3">
+                      <span className="text-xs font-medium text-ink-secondary">
                         Recent Saved Audits
                       </span>
                       <button
                         type="button"
                         onClick={() => setActiveTab("prospects")}
-                        className="text-xs text-[var(--fg-secondary)] hover:text-[var(--fg)]"
+                        className="text-xs text-ink-secondary hover:text-ink"
                       >
                         View all ({prospects.length})
                       </button>
                     </div>
-                    <div className="divide-y divide-[var(--border)]">
+                    <div className="divide-y divide-line">
                       {recentAuditedProspects.map((p) => (
                         <button
                           key={p.id}
@@ -494,17 +480,17 @@ export function WorkbenchApp() {
                               setUrlInput(p.latestAudit.normalizedUrl);
                             }
                           }}
-                          className="flex w-full items-center justify-between gap-4 px-5 py-3 text-left transition-colors hover:bg-[var(--surface-hover)]"
+                          className="flex w-full items-center justify-between gap-4 px-5 py-3 text-left transition-colors hover:bg-surface-hover"
                         >
                           <div className="min-w-0">
-                            <div className="truncate text-xs font-medium text-[var(--fg)]">
+                            <div className="truncate text-xs font-medium text-ink">
                               {p.companyName}
                             </div>
-                            <div className="truncate font-mono text-[11px] text-[var(--fg-muted)]">
+                            <div className="truncate font-mono text-[11px] text-ink-muted">
                               {p.origin}
                             </div>
                           </div>
-                          <div className="tabular flex shrink-0 items-center gap-4 font-mono text-xs text-[var(--fg-secondary)]">
+                          <div className="flex shrink-0 items-center gap-4 font-mono text-xs tabular-nums text-ink-secondary">
                             <span>
                               LCP{" "}
                               {p.p75LcpMs !== null
@@ -513,7 +499,7 @@ export function WorkbenchApp() {
                                   : `${Math.round(p.p75LcpMs)}ms`
                                 : "—"}
                             </span>
-                            <span className="text-[var(--fg-muted)]">{p.opportunityGrade}</span>
+                            <span className="text-ink-muted">{p.opportunityGrade}</span>
                           </div>
                         </button>
                       ))}
@@ -562,19 +548,19 @@ export function WorkbenchApp() {
       {/* Settings Modal */}
       {settingsOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-[2px]"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs"
           onClick={(e) => {
             if (e.target === e.currentTarget) setSettingsOpen(false);
           }}
         >
-          <div className="w-full max-w-md overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)] shadow-xl">
-            <div className="flex items-center justify-between border-b border-[var(--border)] px-5 py-3.5">
-              <h3 className="text-sm font-semibold text-[var(--fg)]">Workbench Settings</h3>
+          <div className="w-full max-w-md overflow-hidden rounded-lg border border-line bg-surface shadow-xl">
+            <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
+              <h3 className="text-sm font-semibold text-ink">Workbench Settings</h3>
               <button
                 type="button"
                 onClick={() => setSettingsOpen(false)}
                 aria-label="Close settings"
-                className="rounded p-1 text-[var(--fg-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--fg)]"
+                className="rounded-sm p-1 text-ink-muted hover:bg-surface-hover hover:text-ink"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -582,7 +568,7 @@ export function WorkbenchApp() {
 
             <div className="space-y-4 p-5 text-xs">
               <div>
-                <label className="mb-1.5 block font-medium text-[var(--fg)]">
+                <label className="mb-1.5 block font-medium text-ink">
                   Google PageSpeed Insights / CrUX API Key
                 </label>
                 <input
@@ -590,42 +576,40 @@ export function WorkbenchApp() {
                   value={psiApiKey}
                   onChange={(e) => setPsiApiKey(e.target.value)}
                   placeholder="AIza..."
-                  className="h-9 w-full rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 font-mono text-xs text-[var(--fg)] placeholder:text-[var(--fg-muted)] focus:border-[var(--border-strong)] focus:outline-none"
+                  className="h-9 w-full rounded-md border border-line bg-canvas px-3 font-mono text-xs text-ink placeholder:text-ink-muted focus:border-line-strong focus:outline-hidden"
                 />
-                <p className="mt-1.5 text-[11px] leading-relaxed text-[var(--fg-secondary)]">
+                <p className="mt-1.5 text-[11px] leading-relaxed text-ink-secondary">
                   Optional. Enable <em>PageSpeed Insights API</em> and{" "}
                   <em>Chrome UX Report API</em> in Google Cloud Console. Stored locally in your
-                  browser, or configure <code className="text-[var(--fg)]">GOOGLE_PSI_API_KEY</code>{" "}
-                  in <code className="text-[var(--fg)]">.env.local</code>.
+                  browser, or configure <code className="text-ink">GOOGLE_PSI_API_KEY</code> in{" "}
+                  <code className="text-ink">.env.local</code>.
                 </p>
               </div>
 
               <div>
-                <label className="mb-1.5 block font-medium text-[var(--fg)]">
-                  Your Name
-                </label>
+                <label className="mb-1.5 block font-medium text-ink">Your Name</label>
                 <input
                   type="text"
                   value={consultantName}
                   onChange={(e) => setConsultantName(e.target.value)}
                   placeholder="Used in teardown scripts and outreach signatures"
-                  className="h-9 w-full rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 text-xs text-[var(--fg)] placeholder:text-[var(--fg-muted)] focus:border-[var(--border-strong)] focus:outline-none"
+                  className="h-9 w-full rounded-md border border-line bg-canvas px-3 text-xs text-ink placeholder:text-ink-muted focus:border-line-strong focus:outline-hidden"
                 />
               </div>
             </div>
 
-            <div className="flex justify-end gap-2 border-t border-[var(--border)] bg-[var(--surface-subtle)] px-5 py-3">
+            <div className="flex justify-end gap-2 border-t border-line bg-surface-subtle px-5 py-3">
               <button
                 type="button"
                 onClick={() => setSettingsOpen(false)}
-                className="rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-medium text-[var(--fg-secondary)] hover:text-[var(--fg)]"
+                className="rounded-md border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink-secondary hover:text-ink"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={handleSaveSettings}
-                className="rounded-md bg-[var(--accent)] px-3.5 py-1.5 text-xs font-medium text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
+                className="rounded-md bg-accent px-3.5 py-1.5 text-xs font-medium text-accent-fg hover:bg-accent-hover"
               >
                 Save Changes
               </button>

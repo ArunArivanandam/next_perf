@@ -238,37 +238,3 @@ export interface ProspectRecord {
   topBottleneck: string;
   latestAudit?: AuditResult;
 }
-
-export interface RoiInputs {
-  companyName: string;
-  url: string;
-  monthlyRevenueUsd: number;
-  monthlySessions: number;
-  conversionRatePct: number;
-  currentLcpMs: number;
-  currentInpMs: number;
-  conservativeLiftPct: number; // e.g., 3% relative conversion lift
-  tier: "tier0" | "tier1" | "tier2" | "tier3";
-}
-
-export interface ProposalOption {
-  code: "A" | "B" | "C";
-  name: string;
-  recommended: boolean;
-  scope: string[];
-  priceLabel: string;
-  numericFeeUsd: number;
-  retainerMonthlyUsd?: number;
-  timeline: string;
-}
-
-export interface RoiProposalOutput {
-  projectedConversionRatePct: number;
-  incrementalMonthlyRevenueUsd: number;
-  incrementalAnnualRevenueUsd: number;
-  recommendedFeeUsd: number;
-  feeAsPctOfYearOneValue: number;
-  inSweetSpot: boolean; // 3-10%
-  options: ProposalOption[];
-  proposalMarkdown: string;
-}

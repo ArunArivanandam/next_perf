@@ -213,8 +213,7 @@ export default function PublicScreenerPage() {
                     Want the fixes shipped as production PRs?
                   </div>
                   <p className="mt-0.5 text-xs text-ink-secondary">
-                    Open the full workbench for LCP subpart waterfalls, teardown scripts, and ROI
-                    modelling.
+                    Open the full workbench for LCP subpart waterfalls and teardown scripts.
                   </p>
                 </div>
                 <Link

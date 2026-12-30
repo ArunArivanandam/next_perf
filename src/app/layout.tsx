@@ -4,7 +4,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "NextPerf — Next.js Core Web Vitals & Performance Workbench",
   description:
-    "Audit Next.js websites with 28-day CrUX field telemetry, LCP 4-subpart attribution, RSC/hydration inspection, ranked root causes, teardown scripts, and ROI proposals.",
+    "Audit Next.js websites with 28-day CrUX field telemetry, LCP 4-subpart attribution, RSC/hydration inspection, ranked root causes, and teardown scripts.",
 };
 
 const themeInitScript = `

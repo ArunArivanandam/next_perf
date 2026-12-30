@@ -22,11 +22,10 @@ import {
 } from "@/lib/storage/client-prospects";
 import { AuditResultsView } from "./AuditResultsView";
 import { ProspectTracker } from "./ProspectTracker";
-import { RoiProposalBuilder } from "./RoiProposalBuilder";
 import { TeardownStudio } from "./TeardownStudio";
 import { ThemeToggle } from "./ThemeToggle";
 
-type TabId = "audit" | "prospects" | "teardown" | "proposal";
+type TabId = "audit" | "prospects" | "teardown";
 
 const SAMPLE_URLS = [
   { label: "gapdeck.com", url: "https://gapdeck.com" },
@@ -68,8 +67,6 @@ export function WorkbenchApp() {
   const [currentAudit, setCurrentAudit] = useState<AuditResult | null>(null);
 
   const [prospects, setProspects] = useState<ProspectRecord[]>([]);
-  const [selectedProspectForProposal, setSelectedProspectForProposal] =
-    useState<ProspectRecord | null>(null);
   const [savingProspect, setSavingProspect] = useState(false);
   const [savedProspect, setSavedProspect] = useState(false);
 
@@ -207,7 +204,6 @@ export function WorkbenchApp() {
     { id: "audit", label: "Audit" },
     { id: "prospects", label: "Prospects", count: prospects.length },
     { id: "teardown", label: "Teardown" },
-    { id: "proposal", label: "Proposal" },
   ];
 
   const recentAuditedProspects = prospects.filter((p) => p.latestAudit).slice(0, 5);
@@ -399,11 +395,6 @@ export function WorkbenchApp() {
                   setCurrentAudit(a);
                   setActiveTab("teardown");
                 }}
-                onOpenProposal={(a) => {
-                  setCurrentAudit(a);
-                  setSelectedProspectForProposal(null);
-                  setActiveTab("proposal");
-                }}
                 savingProspect={savingProspect}
                 savedProspect={savedProspect}
               />
@@ -441,7 +432,7 @@ export function WorkbenchApp() {
                       {
                         step: "04",
                         title: "ICE Priority & Deliverables",
-                        desc: "Scores findings by Impact, Confidence, and Effort, then generates teardown scripts and ROI proposals.",
+                        desc: "Scores findings by Impact, Confidence, and Effort, then generates teardown scripts and diagnostic reports.",
                       },
                     ].map((item) => (
                       <div key={item.step} className="p-5">
@@ -524,11 +515,6 @@ export function WorkbenchApp() {
               setCurrentAudit(audit);
               setActiveTab("teardown");
             }}
-            onOpenProposal={(prospect) => {
-              setSelectedProspectForProposal(prospect);
-              if (prospect.latestAudit) setCurrentAudit(prospect.latestAudit);
-              setActiveTab("proposal");
-            }}
             onUpdateProspect={handleUpdateProspect}
             onDeleteProspect={handleDeleteProspect}
             psiApiKey={psiApiKey}
@@ -538,10 +524,6 @@ export function WorkbenchApp() {
 
         {activeTab === "teardown" && (
           <TeardownStudio audit={currentAudit} consultantName={consultantName} />
-        )}
-
-        {activeTab === "proposal" && (
-          <RoiProposalBuilder audit={currentAudit} prospect={selectedProspectForProposal} />
         )}
       </main>
 

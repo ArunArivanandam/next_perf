@@ -4,7 +4,6 @@ import React, { useMemo, useState } from "react";
 import {
   Download,
   Eye,
-  FileSpreadsheet,
   Loader2,
   Play,
   Plus,
@@ -21,7 +20,6 @@ interface ProspectTrackerProps {
   onRefresh: () => Promise<void>;
   onSelectAudit: (audit: AuditResult) => void;
   onOpenTeardown: (audit: AuditResult) => void;
-  onOpenProposal: (prospect: ProspectRecord) => void;
   onUpdateProspect: (id: string, updates: Partial<ProspectRecord>) => Promise<void>;
   onDeleteProspect: (id: string) => Promise<void>;
   psiApiKey: string;
@@ -49,7 +47,6 @@ export function ProspectTracker({
   onRefresh,
   onSelectAudit,
   onOpenTeardown,
-  onOpenProposal,
   onUpdateProspect,
   onDeleteProspect,
   psiApiKey,
@@ -497,14 +494,6 @@ export function ProspectTracker({
                             </button>
                           </>
                         )}
-                        <button
-                          type="button"
-                          onClick={() => onOpenProposal(p)}
-                          className="rounded-sm p-1.5 text-ink-muted transition-colors hover:bg-surface-subtle hover:text-ink"
-                          title="Build ROI proposal"
-                        >
-                          <FileSpreadsheet className="h-3.5 w-3.5" />
-                        </button>
                         <button
                           type="button"
                           onClick={() => handleReaudit(p)}

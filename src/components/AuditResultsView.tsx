@@ -9,7 +9,6 @@ import {
   ChevronUp,
   Copy,
   ExternalLink,
-  FileSpreadsheet,
   Video,
 } from "lucide-react";
 import type { AuditResult, Finding, MetricRating } from "@/lib/audit/types";
@@ -19,7 +18,6 @@ interface AuditResultsViewProps {
   audit: AuditResult;
   onSaveToProspects: (audit: AuditResult) => Promise<void>;
   onOpenTeardown: (audit: AuditResult) => void;
-  onOpenProposal: (audit: AuditResult) => void;
   savingProspect?: boolean;
   savedProspect?: boolean;
 }
@@ -72,7 +70,6 @@ export function AuditResultsView({
   audit,
   onSaveToProspects,
   onOpenTeardown,
-  onOpenProposal,
   savingProspect,
   savedProspect,
 }: AuditResultsViewProps) {
@@ -318,15 +315,6 @@ export function AuditResultsView({
             >
               <Video className="h-3.5 w-3.5 text-ink-secondary" />
               Teardown Script
-            </button>
-
-            <button
-              type="button"
-              onClick={() => onOpenProposal(audit)}
-              className="inline-flex h-8 items-center gap-1.5 rounded-md bg-accent px-3 text-xs font-medium text-accent-fg transition-colors hover:bg-accent-hover"
-            >
-              <FileSpreadsheet className="h-3.5 w-3.5" />
-              ROI Proposal
             </button>
           </div>
 

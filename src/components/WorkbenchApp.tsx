@@ -3,20 +3,13 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
-  Activity,
-  Database,
-  DollarSign,
-  ExternalLink,
-  Gauge,
-  KeyRound,
+  ArrowRight,
+  ArrowUpRight,
   Loader2,
   Monitor,
-  Search,
-  Settings,
+  Settings2,
   Smartphone,
-  Video,
   X,
-  Zap,
 } from "lucide-react";
 import type { AuditResult, ProspectRecord, Strategy } from "@/lib/audit/types";
 import {
@@ -31,6 +24,7 @@ import { AuditResultsView } from "./AuditResultsView";
 import { ProspectTracker } from "./ProspectTracker";
 import { RoiProposalBuilder } from "./RoiProposalBuilder";
 import { TeardownStudio } from "./TeardownStudio";
+import { ThemeToggle } from "./ThemeToggle";
 
 type TabId = "audit" | "prospects" | "teardown" | "proposal";
 
@@ -40,6 +34,28 @@ const SAMPLE_URLS = [
   { label: "cal.com", url: "https://cal.com" },
   { label: "supabase.com", url: "https://supabase.com" },
 ];
+
+function BrandMark() {
+  return (
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 20 20"
+      fill="none"
+      aria-hidden="true"
+      className="shrink-0 text-[var(--fg)]"
+    >
+      <rect x="2" y="2" width="16" height="16" rx="3.5" stroke="currentColor" strokeWidth="1.5" />
+      <path
+        d="M6.5 13.5V6.5L13.5 13.5V6.5"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
 
 export function WorkbenchApp() {
   const [activeTab, setActiveTab] = useState<TabId>("audit");
@@ -72,6 +88,15 @@ export function WorkbenchApp() {
       // Ignore storage failures
     }
   }, []);
+
+  useEffect(() => {
+    if (!settingsOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSettingsOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [settingsOpen]);
 
   const loadProspects = useCallback(async () => {
     const localList = loadLocalProspects();
@@ -148,7 +173,6 @@ export function WorkbenchApp() {
       setProspects(updated);
       setSavedProspect(true);
 
-      // Best-effort sync to local JSON when running locally (gracefully no-ops on Vercel)
       await fetch("/api/prospects", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -179,111 +203,130 @@ export function WorkbenchApp() {
     }).catch(() => {});
   };
 
-  return (
-    <div className="min-h-screen bg-zinc-950 text-zinc-100">
-      {/* Top Navigation */}
-      <header className="sticky top-0 z-30 border-b border-zinc-800/90 bg-zinc-950/90 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-emerald-500/30 bg-emerald-500/15 text-emerald-400">
-              <Zap className="h-5 w-5" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-sm font-bold tracking-tight text-white">
-                  NextPerf Workbench
-                </span>
-                <span className="rounded bg-zinc-800 px-1.5 py-0.5 font-mono text-[10px] text-emerald-400">
-                  CWV + Next.js
-                </span>
-              </div>
-              <p className="text-[11px] text-zinc-400">
-                Performance Engineering Audit, Prospecting & Rescue Proposal Studio
-              </p>
-            </div>
-          </div>
+  const navItems: Array<{ id: TabId; label: string; count?: number }> = [
+    { id: "audit", label: "Audit" },
+    { id: "prospects", label: "Prospects", count: prospects.length },
+    { id: "teardown", label: "Teardown" },
+    { id: "proposal", label: "Proposal" },
+  ];
 
-          <nav className="flex flex-wrap items-center gap-1">
-            {(
-              [
-                ["audit", "Site Audit", Gauge],
-                ["prospects", `Prospects (${prospects.length})`, Database],
-                ["teardown", "Teardown & Outreach", Video],
-                ["proposal", "ROI & Proposal", DollarSign],
-              ] as const
-            ).map(([id, label, Icon]) => (
-              <button
-                key={id}
-                onClick={() => setActiveTab(id)}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
-                  activeTab === id
-                    ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/40"
-                    : "text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200 border border-transparent"
-                }`}
-              >
-                <Icon className="h-3.5 w-3.5" />
-                {label}
-              </button>
-            ))}
-          </nav>
+  const recentAuditedProspects = prospects.filter((p) => p.latestAudit).slice(0, 5);
+
+  return (
+    <div className="min-h-screen bg-[var(--bg)] text-[var(--fg)]">
+      {/* Top Bar */}
+      <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--surface)]/95 backdrop-blur-md">
+        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+          <div className="flex items-center gap-6">
+            <button
+              type="button"
+              onClick={() => setActiveTab("audit")}
+              className="flex items-center gap-2.5 text-left"
+            >
+              <BrandMark />
+              <span className="text-sm font-semibold tracking-[-0.02em] text-[var(--fg)]">
+                NextPerf
+              </span>
+            </button>
+
+            <nav className="flex items-center gap-1" aria-label="Primary">
+              {navItems.map((item) => {
+                const isActive = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setActiveTab(item.id)}
+                    className={`relative flex h-14 items-center gap-1.5 px-3 text-[13px] font-medium transition-colors ${
+                      isActive
+                        ? "text-[var(--fg)]"
+                        : "text-[var(--fg-secondary)] hover:text-[var(--fg)]"
+                    }`}
+                  >
+                    <span>{item.label}</span>
+                    {item.count !== undefined && item.count > 0 && (
+                      <span className="tabular rounded bg-[var(--surface-subtle)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--fg-secondary)]">
+                        {item.count}
+                      </span>
+                    )}
+                    {isActive && (
+                      <span className="absolute inset-x-3 bottom-0 h-[2px] bg-[var(--fg)]" />
+                    )}
+                  </button>
+                );
+              })}
+            </nav>
+          </div>
 
           <div className="flex items-center gap-2">
             <Link
               href="/screen"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-xs text-zinc-300 hover:border-zinc-700 hover:text-white"
-              title="Open Public Lead-Magnet CWV Screener"
+              className="hidden items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-xs font-medium text-[var(--fg-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--fg)] sm:inline-flex"
+              title="Open Public CWV Screener"
             >
-              <ExternalLink className="h-3.5 w-3.5 text-emerald-400" />
-              Public Screener
+              Screener
+              <ArrowUpRight className="h-3.5 w-3.5" />
             </Link>
+
             <button
+              type="button"
               onClick={() => setSettingsOpen(true)}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs transition ${
-                psiApiKey
-                  ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
-                  : "border-zinc-800 bg-zinc-900 text-zinc-300 hover:border-zinc-700"
-              }`}
+              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--fg-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--fg)]"
             >
-              <Settings className="h-3.5 w-3.5" />
-              {psiApiKey ? "API Key Active" : "API Key"}
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  psiApiKey ? "bg-[var(--ok)]" : "bg-[var(--border-strong)]"
+                }`}
+              />
+              <Settings2 className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">{psiApiKey ? "API Active" : "Settings"}</span>
             </button>
+
+            <ThemeToggle />
           </div>
         </div>
       </header>
 
-      {/* Main Content */}
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
+      {/* Main Workspace */}
+      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
         {activeTab === "audit" && (
-          <div className="space-y-6">
-            {/* URL Audit Bar */}
-            <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5">
+          <div className="space-y-8">
+            {/* Command-Style Audit Input */}
+            <section>
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
                   handleRunAudit();
                 }}
-                className="flex flex-col gap-3 md:flex-row"
+                className="flex flex-col overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)] shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-colors focus-within:border-[var(--border-strong)] md:flex-row md:items-center"
               >
-                <div className="relative flex-1">
-                  <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+                <div className="flex flex-1 items-center px-3.5">
+                  <span className="mr-2 select-none font-mono text-xs text-[var(--fg-muted)]">
+                    URL
+                  </span>
                   <input
                     type="text"
                     value={urlInput}
                     onChange={(e) => setUrlInput(e.target.value)}
-                    placeholder="https://target-nextjs-site.com"
-                    className="w-full rounded-lg border border-zinc-700 bg-zinc-950 py-2.5 pl-10 pr-4 font-mono text-sm text-white placeholder:text-zinc-600 focus:border-emerald-500 focus:outline-none"
+                    placeholder="https://target-site.com"
+                    aria-label="Target URL"
+                    className="h-11 w-full bg-transparent font-mono text-sm text-[var(--fg)] placeholder:text-[var(--fg-muted)] focus:outline-none"
                   />
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
-                  <div className="inline-flex rounded-lg border border-zinc-700 bg-zinc-950 p-1">
+                <div className="flex items-center justify-between gap-2 border-t border-[var(--border)] px-2.5 py-2 md:border-l md:border-t-0 md:py-1.5">
+                  <div
+                    className="inline-flex rounded-md bg-[var(--surface-subtle)] p-0.5"
+                    role="group"
+                    aria-label="Device strategy"
+                  >
                     <button
                       type="button"
                       onClick={() => setStrategy("mobile")}
-                      className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium ${
+                      className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium transition-colors ${
                         strategy === "mobile"
-                          ? "bg-zinc-800 text-white"
-                          : "text-zinc-400 hover:text-zinc-200"
+                          ? "bg-[var(--surface)] text-[var(--fg)] shadow-xs"
+                          : "text-[var(--fg-secondary)] hover:text-[var(--fg)]"
                       }`}
                     >
                       <Smartphone className="h-3.5 w-3.5" />
@@ -292,10 +335,10 @@ export function WorkbenchApp() {
                     <button
                       type="button"
                       onClick={() => setStrategy("desktop")}
-                      className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium ${
+                      className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium transition-colors ${
                         strategy === "desktop"
-                          ? "bg-zinc-800 text-white"
-                          : "text-zinc-400 hover:text-zinc-200"
+                          ? "bg-[var(--surface)] text-[var(--fg)] shadow-xs"
+                          : "text-[var(--fg-secondary)] hover:text-[var(--fg)]"
                       }`}
                     >
                       <Monitor className="h-3.5 w-3.5" />
@@ -306,58 +349,58 @@ export function WorkbenchApp() {
                   <button
                     type="submit"
                     disabled={loadingAudit || !urlInput.trim()}
-                    className="inline-flex items-center gap-2 rounded-lg bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:opacity-50"
+                    className="inline-flex h-8 items-center gap-1.5 rounded-md bg-[var(--accent)] px-4 text-xs font-medium text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)] disabled:opacity-40"
                   >
                     {loadingAudit ? (
                       <>
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                        Auditing...
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        Auditing
                       </>
                     ) : (
                       <>
-                        <Activity className="h-4 w-4" />
                         Run Audit
+                        <ArrowRight className="h-3.5 w-3.5" />
                       </>
                     )}
                   </button>
                 </div>
               </form>
 
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-xs">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-zinc-500">Quick test:</span>
+              <div className="mt-2.5 flex flex-wrap items-center justify-between gap-3 px-0.5 text-xs">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <span className="text-[var(--fg-muted)]">Examples:</span>
                   {SAMPLE_URLS.map((s) => (
                     <button
                       key={s.url}
                       type="button"
                       onClick={() => handleRunAudit(s.url)}
                       disabled={loadingAudit}
-                      className="rounded-md border border-zinc-800 bg-zinc-950 px-2 py-1 font-mono text-[11px] text-zinc-300 hover:border-emerald-500/40 hover:text-emerald-300"
+                      className="font-mono text-[11px] text-[var(--fg-secondary)] underline decoration-[var(--border-strong)] underline-offset-4 transition-colors hover:text-[var(--fg)] hover:decoration-[var(--fg)] disabled:opacity-40"
                     >
                       {s.label}
                     </button>
                   ))}
                 </div>
 
-                <label className="flex items-center gap-2 text-zinc-400">
+                <label className="flex cursor-pointer items-center gap-2 text-[var(--fg-secondary)]">
                   <input
                     type="checkbox"
                     checked={skipPsi}
                     onChange={(e) => setSkipPsi(e.target.checked)}
-                    className="rounded border-zinc-700 bg-zinc-900"
+                    className="h-3.5 w-3.5 rounded border-[var(--border-strong)] accent-[var(--accent)]"
                   />
-                  Instant mode (Live HTTP + Next.js + CrUX only; skip ~15s Lighthouse run)
+                  <span>Skip Lighthouse lab run (HTTP + Next.js + CrUX only)</span>
                 </label>
               </div>
 
               {auditError && (
-                <div className="mt-3 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-200">
+                <div className="mt-3 rounded-md border border-[var(--bad-border)] bg-[var(--bad-bg)] px-3.5 py-2.5 text-xs text-[var(--bad)]">
                   {auditError}
                 </div>
               )}
-            </div>
+            </section>
 
-            {/* Results or Empty State */}
+            {/* Results or Minimal Spec Empty State */}
             {currentAudit ? (
               <AuditResultsView
                 audit={currentAudit}
@@ -375,46 +418,108 @@ export function WorkbenchApp() {
                 savedProspect={savedProspect}
               />
             ) : (
-              <div className="grid gap-4 md:grid-cols-3">
-                <div className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-5">
-                  <div className="mb-2 inline-flex rounded-lg bg-emerald-500/10 p-2 text-emerald-400">
-                    <Gauge className="h-5 w-5" />
+              <div className="space-y-6">
+                <div className="overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)]">
+                  <div className="border-b border-[var(--border)] px-5 py-4">
+                    <h1 className="text-base font-semibold tracking-[-0.02em] text-[var(--fg)]">
+                      Next.js Performance Diagnostic
+                    </h1>
+                    <p className="mt-1 max-w-2xl text-xs leading-relaxed text-[var(--fg-secondary)]">
+                      Enter a production URL to inspect real-user Core Web Vitals, break down LCP
+                      into its four timing phases, measure serialized hydration payloads, and rank
+                      engineering fixes.
+                    </p>
                   </div>
-                  <h3 className="text-sm font-semibold text-white">
-                    1. CrUX Field + LCP 4-Subparts
-                  </h3>
-                  <p className="mt-1 text-xs leading-relaxed text-zinc-400">
-                    Combines 28-day Chrome UX field data with Lighthouse lab diagnostics and splits
-                    LCP into TTFB, Resource Load Delay, Resource Load Duration, and Element Render
-                    Delay.
-                  </p>
-                </div>
-                <div className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-5">
-                  <div className="mb-2 inline-flex rounded-lg bg-sky-500/10 p-2 text-sky-400">
-                    <Zap className="h-5 w-5" />
+
+                  <div className="grid divide-y divide-[var(--border)] sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">
+                    {[
+                      {
+                        step: "01",
+                        title: "28-Day Field Telemetry",
+                        desc: "Pulls Chrome UX Report p75 distributions for LCP, INP, CLS, and TTFB alongside synthetic Lighthouse lab metrics.",
+                      },
+                      {
+                        step: "02",
+                        title: "LCP 4-Phase Attribution",
+                        desc: "Isolates TTFB, resource load delay, load duration, and element render delay to pinpoint the dominant bottleneck.",
+                      },
+                      {
+                        step: "03",
+                        title: "Next.js Runtime Inspection",
+                        desc: "Detects App vs Pages Router, __NEXT_DATA__ and __next_f bloat, cache headers, blocking scripts, images, and fonts.",
+                      },
+                      {
+                        step: "04",
+                        title: "ICE Priority & Deliverables",
+                        desc: "Scores findings by Impact, Confidence, and Effort, then generates teardown scripts and ROI proposals.",
+                      },
+                    ].map((item) => (
+                      <div key={item.step} className="p-5">
+                        <div className="font-mono text-[11px] text-[var(--fg-muted)]">
+                          {item.step}
+                        </div>
+                        <h2 className="mt-2 text-[13px] font-semibold text-[var(--fg)]">
+                          {item.title}
+                        </h2>
+                        <p className="mt-1.5 text-xs leading-relaxed text-[var(--fg-secondary)]">
+                          {item.desc}
+                        </p>
+                      </div>
+                    ))}
                   </div>
-                  <h3 className="text-sm font-semibold text-white">
-                    2. Next.js Deep Architecture Inspector
-                  </h3>
-                  <p className="mt-1 text-xs leading-relaxed text-zinc-400">
-                    Detects App Router vs Pages Router, measures <code>__NEXT_DATA__</code> &amp;
-                    RSC <code>__next_f</code> serialization bloat, inspects edge cache headers,
-                    flags INP-heavy third-party scripts, and audits images/fonts — zero API key
-                    required.
-                  </p>
                 </div>
-                <div className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-5">
-                  <div className="mb-2 inline-flex rounded-lg bg-amber-500/10 p-2 text-amber-400">
-                    <Video className="h-5 w-5" />
+
+                {recentAuditedProspects.length > 0 && (
+                  <div className="overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)]">
+                    <div className="flex items-center justify-between border-b border-[var(--border)] px-5 py-3">
+                      <span className="text-xs font-medium text-[var(--fg-secondary)]">
+                        Recent Saved Audits
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab("prospects")}
+                        className="text-xs text-[var(--fg-secondary)] hover:text-[var(--fg)]"
+                      >
+                        View all ({prospects.length})
+                      </button>
+                    </div>
+                    <div className="divide-y divide-[var(--border)]">
+                      {recentAuditedProspects.map((p) => (
+                        <button
+                          key={p.id}
+                          type="button"
+                          onClick={() => {
+                            if (p.latestAudit) {
+                              setCurrentAudit(p.latestAudit);
+                              setUrlInput(p.latestAudit.normalizedUrl);
+                            }
+                          }}
+                          className="flex w-full items-center justify-between gap-4 px-5 py-3 text-left transition-colors hover:bg-[var(--surface-hover)]"
+                        >
+                          <div className="min-w-0">
+                            <div className="truncate text-xs font-medium text-[var(--fg)]">
+                              {p.companyName}
+                            </div>
+                            <div className="truncate font-mono text-[11px] text-[var(--fg-muted)]">
+                              {p.origin}
+                            </div>
+                          </div>
+                          <div className="tabular flex shrink-0 items-center gap-4 font-mono text-xs text-[var(--fg-secondary)]">
+                            <span>
+                              LCP{" "}
+                              {p.p75LcpMs !== null
+                                ? p.p75LcpMs >= 1000
+                                  ? `${(p.p75LcpMs / 1000).toFixed(2)}s`
+                                  : `${Math.round(p.p75LcpMs)}ms`
+                                : "—"}
+                            </span>
+                            <span className="text-[var(--fg-muted)]">{p.opportunityGrade}</span>
+                          </div>
+                        </button>
+                      ))}
+                    </div>
                   </div>
-                  <h3 className="text-sm font-semibold text-white">
-                    3. ICE Matrix → Loom → 3-Option Proposal
-                  </h3>
-                  <p className="mt-1 text-xs leading-relaxed text-zinc-400">
-                    Ranks top 3 fixes by <code>Impact × Confidence ÷ Effort</code>, drafts your
-                    5-minute Loom teardown &amp; cold outreach, and builds the ROI proposal table.
-                  </p>
-                </div>
+                )}
               </div>
             )}
           </div>
@@ -456,67 +561,73 @@ export function WorkbenchApp() {
 
       {/* Settings Modal */}
       {settingsOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-xl border border-zinc-800 bg-zinc-900 p-5 shadow-2xl">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <KeyRound className="h-4 w-4 text-emerald-400" />
-                <h3 className="text-sm font-semibold text-white">Workbench Settings</h3>
-              </div>
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-[2px]"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setSettingsOpen(false);
+          }}
+        >
+          <div className="w-full max-w-md overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)] shadow-xl">
+            <div className="flex items-center justify-between border-b border-[var(--border)] px-5 py-3.5">
+              <h3 className="text-sm font-semibold text-[var(--fg)]">Workbench Settings</h3>
               <button
+                type="button"
                 onClick={() => setSettingsOpen(false)}
-                className="rounded p-1 text-zinc-400 hover:bg-zinc-800 hover:text-white"
+                aria-label="Close settings"
+                className="rounded p-1 text-[var(--fg-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--fg)]"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="mt-4 space-y-4 text-xs">
+            <div className="space-y-4 p-5 text-xs">
               <div>
-                <label className="mb-1 block font-medium text-zinc-300">
-                  Google PageSpeed Insights / CrUX API Key (Optional)
+                <label className="mb-1.5 block font-medium text-[var(--fg)]">
+                  Google PageSpeed Insights / CrUX API Key
                 </label>
                 <input
                   type="password"
                   value={psiApiKey}
                   onChange={(e) => setPsiApiKey(e.target.value)}
                   placeholder="AIza..."
-                  className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 font-mono text-xs text-white focus:border-emerald-500 focus:outline-none"
+                  className="h-9 w-full rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 font-mono text-xs text-[var(--fg)] placeholder:text-[var(--fg-muted)] focus:border-[var(--border-strong)] focus:outline-none"
                 />
-                <p className="mt-1.5 text-[11px] leading-relaxed text-zinc-400">
-                  Free from Google Cloud Console (enable <em>PageSpeed Insights API</em> and{" "}
-                  <em>Chrome UX Report API</em>). Stored only in your browser{" "}
-                  <code>localStorage</code> (or set <code>GOOGLE_PSI_API_KEY</code> in{" "}
-                  <code>.env.local</code>).
+                <p className="mt-1.5 text-[11px] leading-relaxed text-[var(--fg-secondary)]">
+                  Optional. Enable <em>PageSpeed Insights API</em> and{" "}
+                  <em>Chrome UX Report API</em> in Google Cloud Console. Stored locally in your
+                  browser, or configure <code className="text-[var(--fg)]">GOOGLE_PSI_API_KEY</code>{" "}
+                  in <code className="text-[var(--fg)]">.env.local</code>.
                 </p>
               </div>
 
               <div>
-                <label className="mb-1 block font-medium text-zinc-300">
-                  Your Name (for Teardown &amp; Outreach Signatures)
+                <label className="mb-1.5 block font-medium text-[var(--fg)]">
+                  Your Name
                 </label>
                 <input
                   type="text"
                   value={consultantName}
                   onChange={(e) => setConsultantName(e.target.value)}
-                  placeholder="e.g., Arun"
-                  className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
+                  placeholder="Used in teardown scripts and outreach signatures"
+                  className="h-9 w-full rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 text-xs text-[var(--fg)] placeholder:text-[var(--fg-muted)] focus:border-[var(--border-strong)] focus:outline-none"
                 />
               </div>
             </div>
 
-            <div className="mt-5 flex justify-end gap-2">
+            <div className="flex justify-end gap-2 border-t border-[var(--border)] bg-[var(--surface-subtle)] px-5 py-3">
               <button
+                type="button"
                 onClick={() => setSettingsOpen(false)}
-                className="rounded-lg border border-zinc-700 px-3 py-1.5 text-xs text-zinc-300 hover:bg-zinc-800"
+                className="rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-medium text-[var(--fg-secondary)] hover:text-[var(--fg)]"
               >
                 Cancel
               </button>
               <button
+                type="button"
                 onClick={handleSaveSettings}
-                className="rounded-lg bg-emerald-500 px-4 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-emerald-400"
+                className="rounded-md bg-[var(--accent)] px-3.5 py-1.5 text-xs font-medium text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
               >
-                Save Settings
+                Save Changes
               </button>
             </div>
           </div>

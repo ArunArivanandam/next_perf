@@ -2,15 +2,16 @@
 
 import React, { useMemo, useState } from "react";
 import {
-  DollarSign,
   Download,
   Eye,
+  FileSpreadsheet,
   Loader2,
   Play,
+  Plus,
   RefreshCw,
   Trash2,
   Video,
-  Zap,
+  X,
 } from "lucide-react";
 import type { AuditResult, OutreachStatus, ProspectRecord, Strategy } from "@/lib/audit/types";
 import { upsertLocalProspectFromAudit } from "@/lib/storage/client-prospects";
@@ -54,6 +55,7 @@ export function ProspectTracker({
   psiApiKey,
   strategy,
 }: ProspectTrackerProps) {
+  const [batchOpen, setBatchOpen] = useState(prospects.length === 0);
   const [batchInput, setBatchInput] = useState("");
   const [fastMode, setFastMode] = useState(true);
   const [runningBatch, setRunningBatch] = useState(false);
@@ -216,120 +218,133 @@ export function ProspectTracker({
 
   return (
     <div className="space-y-6">
-      {/* Playbook Week 1 Scoreboard */}
-      <div className="grid gap-3 sm:grid-cols-4">
-        <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4">
-          <div className="text-xs text-zinc-400">Sites in Database</div>
-          <div className="mt-1 flex items-baseline gap-2">
-            <span className="text-2xl font-bold text-white">{stats.total}</span>
-            <span className="text-xs text-zinc-500">/ 50 Week 1 target</span>
+      {/* Unified KPI Band */}
+      <section className="overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)]">
+        <div className="grid divide-y divide-[var(--border)] sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">
+          <div className="p-4">
+            <div className="text-[11px] text-[var(--fg-muted)]">Tracked Sites</div>
+            <div className="tabular mt-1 font-mono text-2xl font-semibold text-[var(--fg)]">
+              {stats.total}
+            </div>
+          </div>
+          <div className="p-4">
+            <div className="text-[11px] text-[var(--fg-muted)]">Confirmed Next.js</div>
+            <div className="tabular mt-1 font-mono text-2xl font-semibold text-[var(--fg)]">
+              {stats.nextjsCount}
+            </div>
+          </div>
+          <div className="p-4">
+            <div className="text-[11px] text-[var(--fg-muted)]">Grade A Leads</div>
+            <div className="tabular mt-1 font-mono text-2xl font-semibold text-[var(--fg)]">
+              {stats.primeCount}
+            </div>
+          </div>
+          <div className="p-4">
+            <div className="text-[11px] text-[var(--fg-muted)]">Outreach Sent</div>
+            <div className="tabular mt-1 font-mono text-2xl font-semibold text-[var(--fg)]">
+              {stats.teardownsSent}
+            </div>
           </div>
         </div>
-        <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4">
-          <div className="text-xs text-zinc-400">Confirmed Next.js</div>
-          <div className="mt-1 text-2xl font-bold text-emerald-400">{stats.nextjsCount}</div>
-        </div>
-        <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4">
-          <div className="text-xs text-zinc-400">Grade A Prime Leads</div>
-          <div className="mt-1 text-2xl font-bold text-amber-400">{stats.primeCount}</div>
-        </div>
-        <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4">
-          <div className="text-xs text-zinc-400">Teardowns Sent</div>
-          <div className="mt-1 flex items-baseline gap-2">
-            <span className="text-2xl font-bold text-sky-400">{stats.teardownsSent}</span>
-            <span className="text-xs text-zinc-500">/ 15 Week 4 gate</span>
-          </div>
-        </div>
-      </div>
+      </section>
 
-      {/* Batch URL Screener */}
-      <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h3 className="text-sm font-semibold text-white">
-              Batch Prospect Screener (Week 1 50-Site Database Builder)
-            </h3>
-            <p className="text-xs text-zinc-400">
-              Paste URLs (one per line) from YC, BuiltWith, Vercel Showcase, or job boards. Detects
-              Next.js, cache headers, payloads, and CWV automatically.
-            </p>
-          </div>
-          <label className="flex items-center gap-2 text-xs text-zinc-300">
-            <input
-              type="checkbox"
-              checked={fastMode}
-              onChange={(e) => setFastMode(e.target.checked)}
-              className="rounded border-zinc-700 bg-zinc-900 text-emerald-500"
-            />
-            Fast mode (Live Next.js + CrUX; skip slow Lighthouse lab run)
-          </label>
-        </div>
-
-        <textarea
-          value={batchInput}
-          onChange={(e) => setBatchInput(e.target.value)}
-          rows={3}
-          placeholder={"https://vercel.com\nhttps://cal.com\nhttps://linear.app"}
-          className="mt-3 w-full rounded-lg border border-zinc-800 bg-zinc-950 p-3 font-mono text-xs text-zinc-200 placeholder:text-zinc-600 focus:border-emerald-500 focus:outline-none"
-        />
-
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <button
-              onClick={handleBatchScreen}
-              disabled={runningBatch || !batchInput.trim()}
-              className="inline-flex items-center gap-2 rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:opacity-50"
-            >
-              {runningBatch ? (
-                <>
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  Screening...
-                </>
-              ) : (
-                <>
-                  <Play className="h-3.5 w-3.5" />
-                  Screen & Save Batch
-                </>
+      {/* Collapsible Batch URL Screener */}
+      {batchOpen && (
+        <section className="overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)]">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] px-5 py-3.5">
+            <div>
+              <h3 className="text-sm font-semibold tracking-[-0.01em] text-[var(--fg)]">
+                Batch Screener
+              </h3>
+              <p className="text-xs text-[var(--fg-secondary)]">
+                Paste URLs (one per line or comma-separated) to detect Next.js, cache headers,
+                payloads, and Core Web Vitals.
+              </p>
+            </div>
+            <div className="flex items-center gap-4">
+              <label className="flex cursor-pointer items-center gap-2 text-xs text-[var(--fg-secondary)]">
+                <input
+                  type="checkbox"
+                  checked={fastMode}
+                  onChange={(e) => setFastMode(e.target.checked)}
+                  className="h-3.5 w-3.5 rounded border-[var(--border-strong)] accent-[var(--accent)]"
+                />
+                <span>Skip Lighthouse lab run</span>
+              </label>
+              {prospects.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setBatchOpen(false)}
+                  aria-label="Close batch screener"
+                  className="rounded p-1 text-[var(--fg-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--fg)]"
+                >
+                  <X className="h-4 w-4" />
+                </button>
               )}
-            </button>
-            {batchProgress && (
-              <span className="text-xs text-zinc-300">
-                {batchProgress.done}/{batchProgress.total} —{" "}
-                <span className="font-mono text-emerald-400">{batchProgress.currentUrl}</span>
-              </span>
-            )}
+            </div>
           </div>
 
-          <button
-            onClick={handleExportCsv}
-            disabled={prospects.length === 0}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-2 text-xs font-medium text-zinc-200 hover:bg-zinc-700 disabled:opacity-40"
-          >
-            <Download className="h-3.5 w-3.5" />
-            Export CSV
-          </button>
-        </div>
-      </div>
+          <div className="p-5">
+            <textarea
+              value={batchInput}
+              onChange={(e) => setBatchInput(e.target.value)}
+              rows={3}
+              placeholder={"https://vercel.com\nhttps://cal.com\nhttps://linear.app"}
+              className="w-full rounded-md border border-[var(--border)] bg-[var(--bg)] p-3 font-mono text-xs text-[var(--fg)] placeholder:text-[var(--fg-muted)] focus:border-[var(--border-strong)] focus:outline-none"
+            />
 
-      {/* Filters & Table */}
-      <div className="rounded-xl border border-zinc-800 bg-zinc-900/60">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800 p-4">
-          <div className="flex flex-wrap items-center gap-1.5">
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={handleBatchScreen}
+                  disabled={runningBatch || !batchInput.trim()}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-md bg-[var(--accent)] px-3.5 text-xs font-medium text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)] disabled:opacity-40"
+                >
+                  {runningBatch ? (
+                    <>
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      Screening
+                    </>
+                  ) : (
+                    <>
+                      <Play className="h-3 w-3" />
+                      Screen &amp; Save Batch
+                    </>
+                  )}
+                </button>
+                {batchProgress && (
+                  <span className="tabular text-xs text-[var(--fg-secondary)]">
+                    {batchProgress.done}/{batchProgress.total} ·{" "}
+                    <span className="font-mono text-[var(--fg)]">{batchProgress.currentUrl}</span>
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Prospects Table */}
+      <section className="overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)]">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] px-5 py-3">
+          <div className="inline-flex rounded-md bg-[var(--surface-subtle)] p-0.5">
             {(
               [
-                ["all", "All Sites"],
-                ["nextjs", "Next.js Only"],
-                ["failing", "Failing CWV / Slow"],
-                ["prime", "Grade A Leads"],
+                ["all", "All"],
+                ["nextjs", "Next.js"],
+                ["failing", "Failing CWV"],
+                ["prime", "Grade A"],
               ] as const
             ).map(([key, label]) => (
               <button
                 key={key}
+                type="button"
                 onClick={() => setFilter(key)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+                className={`rounded px-2.5 py-1 text-xs font-medium transition-colors ${
                   filter === key
-                    ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40"
-                    : "bg-zinc-950 text-zinc-400 border border-zinc-800 hover:text-zinc-200"
+                    ? "bg-[var(--surface)] text-[var(--fg)] shadow-xs"
+                    : "text-[var(--fg-secondary)] hover:text-[var(--fg)]"
                 }`}
               >
                 {label}
@@ -337,94 +352,111 @@ export function ProspectTracker({
             ))}
           </div>
 
-          <div className="flex items-center gap-2 text-xs">
-            <span className="text-zinc-500">Sort by worst:</span>
+          <div className="flex flex-wrap items-center gap-2 text-xs">
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-              className="rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-200"
+              aria-label="Sort prospects"
+              className="h-8 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs text-[var(--fg)] focus:border-[var(--border-strong)] focus:outline-none"
             >
-              <option value="lcp">Worst LCP</option>
-              <option value="inp">Worst INP / TBT</option>
-              <option value="ttfb">Highest TTFB</option>
-              <option value="recent">Most Recent</option>
+              <option value="lcp">Sort: Worst LCP</option>
+              <option value="inp">Sort: Worst INP / TBT</option>
+              <option value="ttfb">Sort: Highest TTFB</option>
+              <option value="recent">Sort: Most Recent</option>
             </select>
+
+            {!batchOpen && (
+              <button
+                type="button"
+                onClick={() => setBatchOpen(true)}
+                className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--fg)] transition-colors hover:border-[var(--border-strong)]"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Batch Screen
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={handleExportCsv}
+              disabled={prospects.length === 0}
+              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--fg-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--fg)] disabled:opacity-40"
+            >
+              <Download className="h-3.5 w-3.5" />
+              CSV
+            </button>
           </div>
         </div>
 
         {filteredProspects.length === 0 ? (
-          <div className="p-10 text-center text-sm text-zinc-500">
-            No prospects saved yet. Audit a site or paste URLs in the Batch Screener above to start
-            building your 50-site database.
+          <div className="px-6 py-12 text-center text-xs text-[var(--fg-muted)]">
+            No matching prospects yet. Audit a site or paste URLs into the Batch Screener to build
+            your pipeline.
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-zinc-800 bg-zinc-950/60 text-[10px] uppercase tracking-wider text-zinc-500">
+              <thead className="border-b border-[var(--border)] bg-[var(--surface-subtle)] text-[10px] uppercase tracking-[0.06em] text-[var(--fg-muted)]">
                 <tr>
-                  <th className="px-4 py-3">Site / Company</th>
-                  <th className="px-3 py-3">Stack</th>
-                  <th className="px-3 py-3">LCP</th>
-                  <th className="px-3 py-3">INP / TBT</th>
-                  <th className="px-3 py-3">TTFB</th>
-                  <th className="px-3 py-3">Grade / Top Issue</th>
-                  <th className="px-3 py-3">Status</th>
-                  <th className="px-4 py-3 text-right">Actions</th>
+                  <th className="px-5 py-2.5 font-medium">Site</th>
+                  <th className="px-3 py-2.5 font-medium">Stack</th>
+                  <th className="px-3 py-2.5 font-medium">LCP</th>
+                  <th className="px-3 py-2.5 font-medium">INP / TBT</th>
+                  <th className="px-3 py-2.5 font-medium">TTFB</th>
+                  <th className="px-3 py-2.5 font-medium">Grade &amp; Primary Issue</th>
+                  <th className="px-3 py-2.5 font-medium">Status</th>
+                  <th className="px-5 py-2.5 text-right font-medium">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-zinc-800/70">
+              <tbody className="divide-y divide-[var(--border)]">
                 {filteredProspects.map((p) => (
-                  <tr key={p.id} className="hover:bg-zinc-800/30">
-                    <td className="px-4 py-3">
-                      <div className="font-semibold text-white">{p.companyName}</div>
-                      <div className="font-mono text-[11px] text-zinc-400">{p.origin}</div>
+                  <tr key={p.id} className="transition-colors hover:bg-[var(--surface-hover)]">
+                    <td className="px-5 py-3">
+                      <div className="font-medium text-[var(--fg)]">{p.companyName}</div>
+                      <div className="font-mono text-[11px] text-[var(--fg-muted)]">{p.origin}</div>
                     </td>
                     <td className="px-3 py-3">
-                      {p.isNextJs ? (
-                        <span className="inline-flex items-center gap-1 rounded bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
-                          <Zap className="h-3 w-3" />
-                          {p.routerType}
-                        </span>
-                      ) : (
-                        <span className="rounded bg-zinc-800 px-2 py-0.5 text-[10px] text-zinc-400">
-                          Non-Next
-                        </span>
-                      )}
+                      <span className="font-mono text-[11px] text-[var(--fg-secondary)]">
+                        {p.isNextJs ? p.routerType : "non-next"}
+                      </span>
                     </td>
                     <td
-                      className={`px-3 py-3 font-mono font-semibold ${
+                      className={`tabular px-3 py-3 font-mono font-medium ${
                         p.p75LcpMs !== null && p.p75LcpMs > 4000
-                          ? "text-rose-400"
+                          ? "text-[var(--bad)]"
                           : p.p75LcpMs !== null && p.p75LcpMs > 2500
-                            ? "text-amber-400"
-                            : "text-zinc-200"
+                            ? "text-[var(--warn)]"
+                            : "text-[var(--fg)]"
                       }`}
                     >
                       {fmtMs(p.p75LcpMs)}
                     </td>
                     <td
-                      className={`px-3 py-3 font-mono font-semibold ${
+                      className={`tabular px-3 py-3 font-mono font-medium ${
                         p.p75InpMs !== null && p.p75InpMs > 500
-                          ? "text-rose-400"
+                          ? "text-[var(--bad)]"
                           : p.p75InpMs !== null && p.p75InpMs > 200
-                            ? "text-amber-400"
-                            : "text-zinc-200"
+                            ? "text-[var(--warn)]"
+                            : "text-[var(--fg)]"
                       }`}
                     >
                       {fmtMs(p.p75InpMs)}
                     </td>
                     <td
-                      className={`px-3 py-3 font-mono ${
-                        p.measuredTtfbMs > 800 ? "text-amber-400" : "text-zinc-300"
+                      className={`tabular px-3 py-3 font-mono ${
+                        p.measuredTtfbMs > 800 ? "text-[var(--warn)]" : "text-[var(--fg-secondary)]"
                       }`}
                     >
                       {fmtMs(p.measuredTtfbMs)}
                     </td>
-                    <td className="max-w-[230px] px-3 py-3">
-                      <div className="text-[11px] font-semibold text-emerald-300">
+                    <td className="max-w-[240px] px-3 py-3">
+                      <div className="font-mono text-[11px] font-medium text-[var(--fg)]">
                         {p.opportunityGrade}
                       </div>
-                      <div className="truncate text-[11px] text-zinc-400" title={p.topBottleneck}>
+                      <div
+                        className="truncate text-[11px] text-[var(--fg-secondary)]"
+                        title={p.topBottleneck}
+                      >
                         {p.topBottleneck}
                       </div>
                     </td>
@@ -436,7 +468,7 @@ export function ProspectTracker({
                             outreachStatus: e.target.value as OutreachStatus,
                           })
                         }
-                        className="rounded border border-zinc-700 bg-zinc-950 px-2 py-1 text-[11px] text-zinc-200"
+                        className="h-7 rounded border border-[var(--border)] bg-[var(--surface)] px-2 text-[11px] text-[var(--fg)] focus:border-[var(--border-strong)] focus:outline-none"
                       >
                         {OUTREACH_STATUSES.map((s) => (
                           <option key={s} value={s}>
@@ -445,37 +477,41 @@ export function ProspectTracker({
                         ))}
                       </select>
                     </td>
-                    <td className="px-4 py-3 text-right">
-                      <div className="inline-flex items-center gap-1">
+                    <td className="px-5 py-3 text-right">
+                      <div className="inline-flex items-center gap-0.5">
                         {p.latestAudit && (
                           <>
                             <button
+                              type="button"
                               onClick={() => onSelectAudit(p.latestAudit!)}
-                              className="rounded p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-white"
+                              className="rounded p-1.5 text-[var(--fg-muted)] transition-colors hover:bg-[var(--surface-subtle)] hover:text-[var(--fg)]"
                               title="Inspect full audit"
                             >
                               <Eye className="h-3.5 w-3.5" />
                             </button>
                             <button
+                              type="button"
                               onClick={() => onOpenTeardown(p.latestAudit!)}
-                              className="rounded p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-emerald-300"
-                              title="Open Loom Teardown"
+                              className="rounded p-1.5 text-[var(--fg-muted)] transition-colors hover:bg-[var(--surface-subtle)] hover:text-[var(--fg)]"
+                              title="Open teardown script"
                             >
                               <Video className="h-3.5 w-3.5" />
                             </button>
                           </>
                         )}
                         <button
+                          type="button"
                           onClick={() => onOpenProposal(p)}
-                          className="rounded p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-sky-300"
-                          title="Build ROI Proposal"
+                          className="rounded p-1.5 text-[var(--fg-muted)] transition-colors hover:bg-[var(--surface-subtle)] hover:text-[var(--fg)]"
+                          title="Build ROI proposal"
                         >
-                          <DollarSign className="h-3.5 w-3.5" />
+                          <FileSpreadsheet className="h-3.5 w-3.5" />
                         </button>
                         <button
+                          type="button"
                           onClick={() => handleReaudit(p)}
                           disabled={reauditingId === p.id}
-                          className="rounded p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-amber-300 disabled:opacity-40"
+                          className="rounded p-1.5 text-[var(--fg-muted)] transition-colors hover:bg-[var(--surface-subtle)] hover:text-[var(--fg)] disabled:opacity-40"
                           title="Run full PSI + CrUX re-audit"
                         >
                           <RefreshCw
@@ -483,8 +519,9 @@ export function ProspectTracker({
                           />
                         </button>
                         <button
+                          type="button"
                           onClick={() => onDeleteProspect(p.id)}
-                          className="rounded p-1.5 text-zinc-500 hover:bg-zinc-800 hover:text-rose-400"
+                          className="rounded p-1.5 text-[var(--fg-muted)] transition-colors hover:bg-[var(--bad-bg)] hover:text-[var(--bad)]"
                           title="Delete prospect"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -497,7 +534,7 @@ export function ProspectTracker({
             </table>
           </div>
         )}
-      </div>
+      </section>
     </div>
   );
 }

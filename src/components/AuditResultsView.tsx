@@ -2,28 +2,15 @@
 
 import React, { useState } from "react";
 import {
-  Activity,
   AlertTriangle,
-  BookmarkPlus,
-  CheckCircle2,
+  Bookmark,
+  Check,
   ChevronDown,
   ChevronUp,
-  Code2,
   Copy,
-  Database,
-  DollarSign,
   ExternalLink,
-  FileText,
-  Gauge,
-  Globe,
-  Image as ImageIcon,
-  Layers,
-  Server,
-  ShieldAlert,
-  Sparkles,
-  Type,
+  FileSpreadsheet,
   Video,
-  Zap,
 } from "lucide-react";
 import type { AuditResult, Finding, MetricRating } from "@/lib/audit/types";
 import { generateTeardownAssets } from "@/lib/audit/teardown";
@@ -42,50 +29,43 @@ function fmtMs(val?: number | null): string {
   return val >= 1000 ? `${(val / 1000).toFixed(2)}s` : `${Math.round(val)}ms`;
 }
 
-function ratingStyles(rating?: MetricRating): {
-  badge: string;
+function ratingMeta(rating?: MetricRating): {
+  dot: string;
   text: string;
   label: string;
 } {
   switch (rating) {
     case "good":
       return {
-        badge: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
-        text: "text-emerald-400",
-        label: "GOOD",
+        dot: "bg-[var(--ok)]",
+        text: "text-[var(--ok)]",
+        label: "Pass",
       };
     case "needs-improvement":
       return {
-        badge: "bg-amber-500/15 text-amber-300 border-amber-500/30",
-        text: "text-amber-400",
-        label: "NEEDS WORK",
+        dot: "bg-[var(--warn)]",
+        text: "text-[var(--warn)]",
+        label: "Needs work",
       };
     case "poor":
       return {
-        badge: "bg-rose-500/15 text-rose-300 border-rose-500/30",
-        text: "text-rose-400",
-        label: "POOR",
+        dot: "bg-[var(--bad)]",
+        text: "text-[var(--bad)]",
+        label: "Poor",
       };
     default:
       return {
-        badge: "bg-zinc-800 text-zinc-400 border-zinc-700",
-        text: "text-zinc-300",
-        label: "NO FIELD",
+        dot: "bg-[var(--border-strong)]",
+        text: "text-[var(--fg-muted)]",
+        label: "No field",
       };
   }
 }
 
-function severityBadge(sev: Finding["severity"]): string {
-  if (sev === "critical") return "bg-rose-500/15 text-rose-300 border-rose-500/30";
-  if (sev === "high") return "bg-amber-500/15 text-amber-300 border-amber-500/30";
-  return "bg-sky-500/15 text-sky-300 border-sky-500/30";
-}
-
-function gradeBadge(grade: AuditResult["opportunityGrade"]): string {
-  if (grade.startsWith("A")) return "bg-emerald-500/20 text-emerald-300 border-emerald-500/40";
-  if (grade.startsWith("B")) return "bg-sky-500/20 text-sky-300 border-sky-500/40";
-  if (grade.startsWith("C")) return "bg-amber-500/20 text-amber-300 border-amber-500/40";
-  return "bg-zinc-800 text-zinc-300 border-zinc-700";
+function severityDot(sev: Finding["severity"]): string {
+  if (sev === "critical") return "bg-[var(--bad)]";
+  if (sev === "high") return "bg-[var(--warn)]";
+  return "bg-[var(--info)]";
 }
 
 export function AuditResultsView({
@@ -108,16 +88,16 @@ export function AuditResultsView({
     setTimeout(() => setCopiedReport(false), 2000);
   };
 
-  const routerBadge =
+  const routerLabel =
     audit.nextjs.routerType === "app-router"
       ? "Next.js App Router"
       : audit.nextjs.routerType === "pages-router"
         ? "Next.js Pages Router"
         : audit.nextjs.routerType === "hybrid"
-          ? "Next.js Hybrid Router"
+          ? "Next.js Hybrid"
           : audit.nextjs.isNextJs
-            ? "Next.js Detected"
-            : "Non-Next.js / Unconfirmed";
+            ? "Next.js"
+            : "Non-Next.js";
 
   const subTotal = Math.max(
     1,
@@ -133,36 +113,36 @@ export function AuditResultsView({
       label: "TTFB",
       ms: audit.lcpSubparts.ttfbMs,
       pct: Math.round((audit.lcpSubparts.ttfbMs / subTotal) * 100),
-      color: "bg-indigo-500",
-      textColor: "text-indigo-300",
-      hint: "Server compute, DB waterfalls, or SSR cache bypass",
+      barColor: "bg-zinc-700 dark:bg-zinc-300",
+      dotColor: "bg-zinc-700 dark:bg-zinc-300",
+      hint: "Server compute, DB waterfalls, or cache bypass",
     },
     {
       key: "resource-load-delay" as const,
       label: "Resource Load Delay",
       ms: audit.lcpSubparts.resourceLoadDelayMs,
       pct: Math.round((audit.lcpSubparts.resourceLoadDelayMs / subTotal) * 100),
-      color: "bg-amber-500",
-      textColor: "text-amber-300",
-      hint: "LCP image discovered late (lazy-loaded, CSS bg, or client-rendered)",
+      barColor: "bg-amber-500",
+      dotColor: "bg-amber-500",
+      hint: "Late discovery via lazy-loading, CSS bg, or client render",
     },
     {
       key: "resource-load-duration" as const,
       label: "Resource Load Duration",
       ms: audit.lcpSubparts.resourceLoadDurationMs,
       pct: Math.round((audit.lcpSubparts.resourceLoadDurationMs / subTotal) * 100),
-      color: "bg-sky-500",
-      textColor: "text-sky-300",
-      hint: "Oversized image bytes, missing AVIF/WebP or CDN edge",
+      barColor: "bg-blue-600 dark:bg-blue-400",
+      dotColor: "bg-blue-600 dark:bg-blue-400",
+      hint: "Oversized asset bytes, missing AVIF/WebP, or edge miss",
     },
     {
       key: "element-render-delay" as const,
       label: "Element Render Delay",
       ms: audit.lcpSubparts.elementRenderDelayMs,
       pct: Math.round((audit.lcpSubparts.elementRenderDelayMs / subTotal) * 100),
-      color: "bg-rose-500",
-      textColor: "text-rose-300",
-      hint: "Render-blocking head scripts/CSS, webfonts, or hydration lock",
+      barColor: "bg-rose-600 dark:bg-rose-400",
+      dotColor: "bg-rose-600 dark:bg-rose-400",
+      hint: "Render-blocking head CSS/JS, webfonts, or hydration lock",
     },
   ];
 
@@ -184,7 +164,7 @@ export function AuditResultsView({
       fieldVal: fmtMs(audit.field.inp?.p75),
       fieldRating: audit.field.inp?.rating,
       dist: audit.field.inp?.distribution,
-      labLabel: "Lab TBT (INP proxy)",
+      labLabel: "Lab TBT",
       labVal: fmtMs(audit.lab.tbtMs),
     },
     {
@@ -204,152 +184,170 @@ export function AuditResultsView({
       fieldVal: fmtMs(audit.field.ttfb?.p75),
       fieldRating: audit.field.ttfb?.rating,
       dist: audit.field.ttfb?.distribution,
-      labLabel: "Live Server TTFB",
+      labLabel: "Live TTFB",
       labVal: fmtMs(audit.lab.ttfbMs ?? audit.nextjs.measuredTtfbMs),
     },
   ];
 
+  const healthColor =
+    audit.healthScore >= 80
+      ? "text-[var(--ok)]"
+      : audit.healthScore >= 55
+        ? "text-[var(--warn)]"
+        : "text-[var(--bad)]";
+
   return (
     <div className="space-y-6">
-      {/* Executive Header Card */}
-      <div className="rounded-xl border border-zinc-800 bg-zinc-900/70 p-5">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <span
-                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
-                  audit.nextjs.isNextJs
-                    ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
-                    : "border-zinc-700 bg-zinc-800 text-zinc-300"
-                }`}
-              >
-                <Zap className="h-3.5 w-3.5" />
-                {routerBadge}
-              </span>
-              <span className="inline-flex items-center gap-1 rounded-full border border-zinc-700 bg-zinc-800/80 px-2.5 py-0.5 text-xs text-zinc-300">
-                <Server className="h-3 w-3 text-zinc-400" />
-                {audit.nextjs.hostingPlatform}
-              </span>
-              <span className="inline-flex items-center gap-1 rounded-full border border-zinc-700 bg-zinc-800/80 px-2.5 py-0.5 text-xs uppercase text-zinc-300">
-                {audit.strategy}
-              </span>
-              <span
-                className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${gradeBadge(audit.opportunityGrade)}`}
-              >
-                Lead: {audit.opportunityGrade}
-              </span>
-            </div>
-
+      {/* Executive Summary Band */}
+      <section className="overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)]">
+        <div className="flex flex-col gap-5 p-5 lg:flex-row lg:items-center lg:justify-between">
+          <div className="min-w-0 space-y-1.5">
             <div className="flex items-center gap-2">
-              <h2 className="truncate text-xl font-bold text-white">{audit.normalizedUrl}</h2>
+              <h2 className="truncate text-lg font-semibold tracking-[-0.02em] text-[var(--fg)]">
+                {audit.normalizedUrl}
+              </h2>
               <a
                 href={audit.normalizedUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="text-zinc-400 hover:text-zinc-200"
-                title="Open URL"
+                className="shrink-0 text-[var(--fg-muted)] transition-colors hover:text-[var(--fg)]"
+                title="Open URL in new tab"
               >
-                <ExternalLink className="h-4 w-4" />
+                <ExternalLink className="h-3.5 w-3.5" />
               </a>
             </div>
 
-            <p className="text-xs text-zinc-400">
-              Audited {new Date(audit.auditedAt).toLocaleString()} · HTTP {audit.nextjs.statusCode} ·{" "}
-              {audit.nextjs.redirectCount} redirect(s) · Field source:{" "}
-              <span className="font-mono text-zinc-300">{audit.field.source}</span>
-              {audit.lab.performanceScore !== undefined && (
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--fg-secondary)]">
+              <span className="font-medium text-[var(--fg)]">{routerLabel}</span>
+              <span className="text-[var(--border-strong)]">·</span>
+              <span>{audit.nextjs.hostingPlatform}</span>
+              <span className="text-[var(--border-strong)]">·</span>
+              <span className="uppercase">{audit.strategy}</span>
+              <span className="text-[var(--border-strong)]">·</span>
+              <span className="font-mono">HTTP {audit.nextjs.statusCode}</span>
+              {audit.nextjs.redirectCount > 0 && (
                 <>
-                  {" "}
-                  · Lighthouse Performance:{" "}
-                  <span className="font-semibold text-white">{audit.lab.performanceScore}/100</span>
+                  <span className="text-[var(--border-strong)]">·</span>
+                  <span>{audit.nextjs.redirectCount} redirect(s)</span>
                 </>
               )}
+              {audit.lab.performanceScore !== undefined && (
+                <>
+                  <span className="text-[var(--border-strong)]">·</span>
+                  <span className="tabular">
+                    Lighthouse{" "}
+                    <strong className="font-mono font-semibold text-[var(--fg)]">
+                      {audit.lab.performanceScore}/100
+                    </strong>
+                  </span>
+                </>
+              )}
+              <span className="text-[var(--border-strong)]">·</span>
+              <span className="font-mono text-[var(--fg)]">Lead {audit.opportunityGrade}</span>
+            </div>
+
+            <p className="text-[11px] text-[var(--fg-muted)]">
+              Audited {new Date(audit.auditedAt).toLocaleString()} · Field source:{" "}
+              <span className="font-mono">{audit.field.source}</span>
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="mr-2 flex items-center gap-3 rounded-lg border border-zinc-800 bg-zinc-950 px-3.5 py-2">
-              <div>
-                <div className="text-[10px] font-medium uppercase tracking-wider text-zinc-400">
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex items-center divide-x divide-[var(--border)] rounded-md border border-[var(--border)] bg-[var(--surface-subtle)]">
+              <div className="px-3.5 py-2">
+                <div className="text-[10px] font-medium uppercase tracking-[0.06em] text-[var(--fg-muted)]">
                   Health
                 </div>
-                <div
-                  className={`text-2xl font-bold leading-none ${
-                    audit.healthScore >= 80
-                      ? "text-emerald-400"
-                      : audit.healthScore >= 55
-                        ? "text-amber-400"
-                        : "text-rose-400"
-                  }`}
-                >
+                <div className={`tabular font-mono text-xl font-semibold leading-tight ${healthColor}`}>
                   {audit.healthScore}
                 </div>
               </div>
-              <div className="h-7 w-px bg-zinc-800" />
-              <div>
-                <div className="text-[10px] font-medium uppercase tracking-wider text-zinc-400">
+              <div className="px-3.5 py-2">
+                <div className="text-[10px] font-medium uppercase tracking-[0.06em] text-[var(--fg-muted)]">
                   CWV Field
                 </div>
-                <div className="text-xs font-semibold">
+                <div className="mt-0.5 flex items-center gap-1.5 text-xs font-medium">
                   {audit.field.overallPass === true ? (
-                    <span className="text-emerald-400">PASS</span>
+                    <>
+                      <span className="h-1.5 w-1.5 rounded-full bg-[var(--ok)]" />
+                      <span className="text-[var(--ok)]">Pass</span>
+                    </>
                   ) : audit.field.overallPass === false ? (
-                    <span className="text-rose-400">FAILING</span>
+                    <>
+                      <span className="h-1.5 w-1.5 rounded-full bg-[var(--bad)]" />
+                      <span className="text-[var(--bad)]">Failing</span>
+                    </>
                   ) : (
-                    <span className="text-zinc-400">NO CRUX</span>
+                    <>
+                      <span className="h-1.5 w-1.5 rounded-full bg-[var(--border-strong)]" />
+                      <span className="text-[var(--fg-muted)]">No CrUX</span>
+                    </>
                   )}
                 </div>
               </div>
             </div>
+          </div>
+        </div>
 
+        {/* Action Strip */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] bg-[var(--surface-subtle)] px-5 py-2.5">
+          <div className="flex flex-wrap items-center gap-2">
             <button
+              type="button"
               onClick={() => onSaveToProspects(audit)}
               disabled={savingProspect}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-2 text-xs font-medium text-zinc-100 transition hover:bg-zinc-700 disabled:opacity-50"
+              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--fg)] transition-colors hover:border-[var(--border-strong)] disabled:opacity-50"
             >
               {savedProspect ? (
                 <>
-                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
+                  <Check className="h-3.5 w-3.5 text-[var(--ok)]" />
                   Saved
                 </>
               ) : (
                 <>
-                  <BookmarkPlus className="h-3.5 w-3.5 text-emerald-400" />
+                  <Bookmark className="h-3.5 w-3.5 text-[var(--fg-secondary)]" />
                   Save Prospect
                 </>
               )}
             </button>
 
             <button
+              type="button"
               onClick={() => onOpenTeardown(audit)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3 py-2 text-xs font-medium text-emerald-200 transition hover:bg-emerald-500/25"
+              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--fg)] transition-colors hover:border-[var(--border-strong)]"
             >
-              <Video className="h-3.5 w-3.5" />
-              Loom Teardown
+              <Video className="h-3.5 w-3.5 text-[var(--fg-secondary)]" />
+              Teardown Script
             </button>
 
             <button
+              type="button"
               onClick={() => onOpenProposal(audit)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-sky-500/40 bg-sky-500/15 px-3 py-2 text-xs font-medium text-sky-200 transition hover:bg-sky-500/25"
+              className="inline-flex h-8 items-center gap-1.5 rounded-md bg-[var(--accent)] px-3 text-xs font-medium text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)]"
             >
-              <DollarSign className="h-3.5 w-3.5" />
+              <FileSpreadsheet className="h-3.5 w-3.5" />
               ROI Proposal
             </button>
-
-            <button
-              onClick={handleCopyMarkdown}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-2 text-xs font-medium text-zinc-200 transition hover:bg-zinc-700"
-            >
-              <Copy className="h-3.5 w-3.5" />
-              {copiedReport ? "Copied .md!" : "Copy Report"}
-            </button>
           </div>
+
+          <button
+            type="button"
+            onClick={handleCopyMarkdown}
+            className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--fg-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--fg)]"
+          >
+            {copiedReport ? (
+              <Check className="h-3.5 w-3.5 text-[var(--ok)]" />
+            ) : (
+              <Copy className="h-3.5 w-3.5" />
+            )}
+            {copiedReport ? "Copied .md" : "Copy Report"}
+          </button>
         </div>
 
         {audit.apiStatus.warnings.length > 0 && (
-          <div className="mt-4 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-200">
+          <div className="border-t border-[var(--warn-border)] bg-[var(--warn-bg)] px-5 py-3 text-xs text-[var(--warn)]">
             <div className="flex items-start gap-2">
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
               <div className="space-y-1">
                 {audit.apiStatus.warnings.map((w, i) => (
                   <p key={i}>{w}</p>
@@ -358,276 +356,280 @@ export function AuditResultsView({
             </div>
           </div>
         )}
-      </div>
+      </section>
 
-      {/* CWV Field vs Lab Grid */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {cwvCards.map((c) => {
-          const st = ratingStyles(c.fieldRating);
-          return (
-            <div
-              key={c.name}
-              className="flex flex-col justify-between rounded-xl border border-zinc-800 bg-zinc-900/60 p-4"
-            >
-              <div>
-                <div className="flex items-center justify-between">
-                  <div>
-                    <span className="text-sm font-bold text-white">{c.name}</span>
-                    <span className="ml-1.5 text-[11px] text-zinc-500">{c.target}</span>
+      {/* Unified 4-Column CWV Strip */}
+      <section className="overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)]">
+        <div className="grid divide-y divide-[var(--border)] sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">
+          {cwvCards.map((c) => {
+            const st = ratingMeta(c.fieldRating);
+            return (
+              <div key={c.name} className="flex flex-col justify-between p-5">
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-baseline gap-1.5">
+                      <span className="text-xs font-semibold tracking-tight text-[var(--fg)]">
+                        {c.name}
+                      </span>
+                      <span className="font-mono text-[11px] text-[var(--fg-muted)]">
+                        {c.target}
+                      </span>
+                    </div>
+                    <span className={`inline-flex items-center gap-1.5 text-[11px] font-medium ${st.text}`}>
+                      <span className={`h-1.5 w-1.5 rounded-full ${st.dot}`} />
+                      {st.label}
+                    </span>
                   </div>
-                  <span
-                    className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${st.badge}`}
-                  >
-                    {st.label}
-                  </span>
-                </div>
-                <p className="mt-0.5 text-[11px] text-zinc-400">{c.full}</p>
+                  <p className="mt-0.5 text-[11px] text-[var(--fg-muted)]">{c.full}</p>
 
-                <div className="mt-3 flex items-baseline justify-between">
-                  <div>
-                    <div className="text-[10px] uppercase tracking-wider text-zinc-500">
-                      Field p75 (28d)
+                  <div className="mt-4 flex items-baseline justify-between gap-3">
+                    <div>
+                      <div className="text-[10px] uppercase tracking-[0.06em] text-[var(--fg-muted)]">
+                        Field p75
+                      </div>
+                      <div className={`tabular mt-0.5 font-mono text-2xl font-semibold tracking-tight ${st.text}`}>
+                        {c.fieldVal}
+                      </div>
                     </div>
-                    <div className={`text-2xl font-bold font-mono ${st.text}`}>{c.fieldVal}</div>
-                  </div>
-                  <div className="text-right">
-                    <div className="text-[10px] uppercase tracking-wider text-zinc-500">
-                      {c.labLabel}
-                    </div>
-                    <div className="text-base font-semibold font-mono text-zinc-200">
-                      {c.labVal}
+                    <div className="text-right">
+                      <div className="text-[10px] uppercase tracking-[0.06em] text-[var(--fg-muted)]">
+                        {c.labLabel}
+                      </div>
+                      <div className="tabular mt-0.5 font-mono text-sm font-medium text-[var(--fg)]">
+                        {c.labVal}
+                      </div>
                     </div>
                   </div>
                 </div>
+
+                {c.dist ? (
+                  <div className="mt-4 space-y-1.5">
+                    <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-[var(--surface-subtle)]">
+                      <div
+                        className="bg-emerald-600 dark:bg-emerald-400"
+                        style={{ width: `${c.dist.good}%` }}
+                        title={`Good: ${c.dist.good}%`}
+                      />
+                      <div
+                        className="bg-amber-500"
+                        style={{ width: `${c.dist.needsImprovement}%` }}
+                        title={`Needs improvement: ${c.dist.needsImprovement}%`}
+                      />
+                      <div
+                        className="bg-rose-600 dark:bg-rose-400"
+                        style={{ width: `${c.dist.poor}%` }}
+                        title={`Poor: ${c.dist.poor}%`}
+                      />
+                    </div>
+                    <div className="tabular flex justify-between font-mono text-[10px] text-[var(--fg-muted)]">
+                      <span>{c.dist.good}% good</span>
+                      <span>{c.dist.poor}% poor</span>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="mt-4 text-[11px] text-[var(--fg-muted)]">
+                    {audit.field.available
+                      ? "Not reported in CrUX"
+                      : "Add Google API key for CrUX"}
+                  </div>
+                )}
               </div>
+            );
+          })}
+        </div>
+      </section>
 
-              {c.dist ? (
-                <div className="mt-3 space-y-1">
-                  <div className="flex h-2 w-full overflow-hidden rounded-full bg-zinc-800">
-                    <div
-                      className="bg-emerald-500"
-                      style={{ width: `${c.dist.good}%` }}
-                      title={`Good: ${c.dist.good}%`}
-                    />
-                    <div
-                      className="bg-amber-500"
-                      style={{ width: `${c.dist.needsImprovement}%` }}
-                      title={`Needs improvement: ${c.dist.needsImprovement}%`}
-                    />
-                    <div
-                      className="bg-rose-500"
-                      style={{ width: `${c.dist.poor}%` }}
-                      title={`Poor: ${c.dist.poor}%`}
-                    />
-                  </div>
-                  <div className="flex justify-between text-[10px] text-zinc-500">
-                    <span>{c.dist.good}% good</span>
-                    <span>{c.dist.poor}% poor</span>
-                  </div>
-                </div>
-              ) : (
-                <div className="mt-3 text-[11px] text-zinc-500">
-                  {audit.field.available
-                    ? "Metric not reported in CrUX"
-                    : "Add Google API key for CrUX distribution"}
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
-
-      {/* LCP 4-Subparts Diagnostic Breakdown */}
-      <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Gauge className="h-5 w-5 text-emerald-400" />
-            <div>
-              <h3 className="text-sm font-semibold text-white">
-                LCP 4-Subpart Attribution ({fmtMs(audit.lcpSubparts.totalMs)} total)
-              </h3>
-              <p className="text-xs text-zinc-400">
-                Playbook Week 1 core skill: isolate which phase owns the LCP budget (source:{" "}
-                <span className="font-mono text-zinc-300">{audit.lcpSubparts.source}</span>)
-              </p>
-            </div>
+      {/* LCP 4-Subpart Attribution */}
+      <section className="overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] px-5 py-4">
+          <div>
+            <h3 className="text-sm font-semibold tracking-[-0.01em] text-[var(--fg)]">
+              LCP 4-Phase Attribution
+              <span className="tabular ml-2 font-mono text-xs font-normal text-[var(--fg-secondary)]">
+                {fmtMs(audit.lcpSubparts.totalMs)} total
+              </span>
+            </h3>
+            <p className="mt-0.5 text-xs text-[var(--fg-secondary)]">
+              Isolates which request or rendering stage owns the LCP budget · source:{" "}
+              <span className="font-mono text-[var(--fg)]">{audit.lcpSubparts.source}</span>
+            </p>
           </div>
-          <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-300">
+          <span className="rounded border border-[var(--border)] bg-[var(--surface-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--fg)]">
             Dominant:{" "}
             {subpartSegments.find((s) => s.key === audit.lcpSubparts.dominantPart)?.label}
           </span>
         </div>
 
-        <div className="mt-4 flex h-5 w-full overflow-hidden rounded-lg bg-zinc-800">
-          {subpartSegments.map((seg) => (
-            <div
-              key={seg.key}
-              className={`${seg.color} flex items-center justify-center text-[10px] font-bold text-zinc-950 transition-all`}
-              style={{ width: `${Math.max(seg.pct, 4)}%` }}
-              title={`${seg.label}: ${fmtMs(seg.ms)} (${seg.pct}%)`}
-            >
-              {seg.pct >= 12 ? `${seg.pct}%` : ""}
-            </div>
-          ))}
-        </div>
-
-        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {subpartSegments.map((seg) => {
-            const isDom = seg.key === audit.lcpSubparts.dominantPart;
-            return (
+        <div className="p-5">
+          {/* Waterfall Bar */}
+          <div className="flex h-3 w-full gap-0.5 overflow-hidden rounded-sm bg-[var(--surface-subtle)]">
+            {subpartSegments.map((seg) => (
               <div
                 key={seg.key}
-                className={`rounded-lg border p-3 ${
-                  isDom
-                    ? "border-emerald-500/40 bg-emerald-500/5"
-                    : "border-zinc-800 bg-zinc-950/50"
-                }`}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="flex items-center gap-1.5 text-xs font-semibold text-zinc-200">
-                    <span className={`h-2.5 w-2.5 rounded-sm ${seg.color}`} />
-                    {seg.label}
-                  </span>
-                  <span className={`font-mono text-xs font-bold ${seg.textColor}`}>
-                    {fmtMs(seg.ms)}
-                  </span>
-                </div>
-                <p className="mt-1 text-[11px] text-zinc-400">{seg.hint}</p>
-              </div>
-            );
-          })}
-        </div>
-
-        {audit.lcpSubparts.lcpElementSnippet && (
-          <div className="mt-3 rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs">
-            <span className="mr-2 font-semibold text-zinc-400">LCP Element:</span>
-            <code className="break-all text-emerald-300">{audit.lcpSubparts.lcpElementSnippet}</code>
+                className={`${seg.barColor} transition-all`}
+                style={{ width: `${Math.max(seg.pct, 3)}%` }}
+                title={`${seg.label}: ${fmtMs(seg.ms)} (${seg.pct}%)`}
+              />
+            ))}
           </div>
-        )}
-      </div>
 
-      {/* Prioritized Findings (ICE Matrix) */}
-      <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Sparkles className="h-5 w-5 text-amber-400" />
-            <div>
-              <h3 className="text-sm font-semibold text-white">
-                Ranked Engineering Root Causes ({audit.findings.length})
-              </h3>
-              <p className="text-xs text-zinc-400">
-                Sorted by Playbook ICE Priority Score = (Impact × Confidence) ÷ Effort. Top 3 form
-                your Rescue PR scope.
-              </p>
+          <div className="mt-4 grid divide-y divide-[var(--border)] rounded-md border border-[var(--border)] sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">
+            {subpartSegments.map((seg) => {
+              const isDom = seg.key === audit.lcpSubparts.dominantPart;
+              return (
+                <div
+                  key={seg.key}
+                  className={`p-3.5 ${isDom ? "bg-[var(--surface-subtle)]" : "bg-[var(--surface)]"}`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="flex items-center gap-1.5 text-xs font-medium text-[var(--fg)]">
+                      <span className={`h-2 w-2 rounded-xs ${seg.dotColor}`} />
+                      {seg.label}
+                    </span>
+                    <span className="tabular font-mono text-xs font-semibold text-[var(--fg)]">
+                      {fmtMs(seg.ms)}
+                    </span>
+                  </div>
+                  <div className="tabular mt-1 font-mono text-[11px] text-[var(--fg-muted)]">
+                    {seg.pct}% of LCP {isDom ? "· primary bottleneck" : ""}
+                  </div>
+                  <p className="mt-1.5 text-[11px] leading-relaxed text-[var(--fg-secondary)]">
+                    {seg.hint}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+
+          {audit.lcpSubparts.lcpElementSnippet && (
+            <div className="mt-4 flex items-baseline gap-2 rounded-md border border-[var(--border)] bg-[var(--code-bg)] px-3.5 py-2 text-xs">
+              <span className="shrink-0 font-medium text-[var(--fg-secondary)]">LCP Element</span>
+              <code className="break-all text-[var(--code-fg)]">
+                {audit.lcpSubparts.lcpElementSnippet}
+              </code>
             </div>
+          )}
+        </div>
+      </section>
+
+      {/* Ranked Root Causes (ICE Ledger) */}
+      <section className="overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] px-5 py-4">
+          <div>
+            <h3 className="text-sm font-semibold tracking-[-0.01em] text-[var(--fg)]">
+              Ranked Root Causes
+              <span className="tabular ml-2 font-mono text-xs font-normal text-[var(--fg-muted)]">
+                {audit.findings.length}
+              </span>
+            </h3>
+            <p className="mt-0.5 text-xs text-[var(--fg-secondary)]">
+              Ordered by ICE priority <code className="text-[var(--fg)]">(Impact × Confidence) ÷ Effort</code>. Top three define the immediate PR scope.
+            </p>
           </div>
         </div>
 
         {audit.findings.length === 0 ? (
-          <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm text-emerald-200">
-            No major critical bottlenecks detected on this URL. Check other revenue templates (PDP,
-            collection, checkout) or run with a Google PSI/CrUX API key for field validation.
+          <div className="p-6 text-xs text-[var(--fg-secondary)]">
+            No major bottlenecks detected on this URL. Check revenue templates (product, collection,
+            checkout) or add a Google PSI/CrUX API key for deeper field validation.
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="divide-y divide-[var(--border)]">
             {audit.findings.map((finding, idx) => {
               const isOpen = expandedFinding === finding.id;
               const isTop3 = idx < 3;
               return (
-                <div
-                  key={finding.id}
-                  className={`rounded-xl border transition ${
-                    isTop3
-                      ? "border-zinc-700 bg-zinc-950/70"
-                      : "border-zinc-800/80 bg-zinc-950/40"
-                  }`}
-                >
+                <div key={finding.id}>
                   <button
+                    type="button"
                     onClick={() => setExpandedFinding(isOpen ? null : finding.id)}
-                    className="flex w-full items-start justify-between gap-4 p-4 text-left"
+                    className="flex w-full items-start justify-between gap-4 px-5 py-4 text-left transition-colors hover:bg-[var(--surface-hover)]"
                   >
-                    <div className="space-y-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="inline-flex h-5 w-5 items-center justify-center rounded-md bg-zinc-800 font-mono text-xs font-bold text-zinc-200">
-                          #{idx + 1}
-                        </span>
-                        {isTop3 && (
-                          <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-emerald-300">
-                            Top 3 Fix
+                    <div className="flex min-w-0 items-start gap-3.5">
+                      <span
+                        className={`tabular mt-0.5 shrink-0 font-mono text-xs font-semibold ${
+                          isTop3 ? "text-[var(--fg)]" : "text-[var(--fg-muted)]"
+                        }`}
+                      >
+                        {String(idx + 1).padStart(2, "0")}
+                      </span>
+                      <div className="min-w-0 space-y-1">
+                        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px]">
+                          <span className="inline-flex items-center gap-1.5 font-medium uppercase tracking-[0.04em] text-[var(--fg-secondary)]">
+                            <span className={`h-1.5 w-1.5 rounded-full ${severityDot(finding.severity)}`} />
+                            {finding.severity}
                           </span>
-                        )}
-                        <span
-                          className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase ${severityBadge(finding.severity)}`}
-                        >
-                          {finding.severity}
-                        </span>
-                        <span className="rounded border border-zinc-700 bg-zinc-800/80 px-2 py-0.5 text-[10px] text-zinc-300">
-                          {finding.category}
-                        </span>
-                        <span className="text-xs font-medium text-emerald-400">
-                          {finding.expectedGain}
-                        </span>
+                          <span className="text-[var(--border-strong)]">·</span>
+                          <span className="text-[var(--fg-secondary)]">{finding.category}</span>
+                          <span className="text-[var(--border-strong)]">·</span>
+                          <span className="font-mono text-[var(--ok)]">{finding.expectedGain}</span>
+                          {isTop3 && (
+                            <span className="rounded bg-[var(--surface-subtle)] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[var(--fg)]">
+                              PR Scope
+                            </span>
+                          )}
+                        </div>
+                        <h4 className="text-sm font-medium text-[var(--fg)]">{finding.title}</h4>
+                        <p className="text-xs text-[var(--fg-secondary)]">{finding.symptom}</p>
                       </div>
-                      <h4 className="text-sm font-semibold text-white">{finding.title}</h4>
-                      <p className="text-xs text-zinc-400">{finding.symptom}</p>
                     </div>
 
-                    <div className="flex shrink-0 items-center gap-3">
+                    <div className="flex shrink-0 items-center gap-4">
                       <div className="text-right">
-                        <div className="text-[10px] uppercase tracking-wider text-zinc-500">
-                          ICE Score
-                        </div>
-                        <div className="font-mono text-lg font-bold text-amber-300">
+                        <div className="tabular font-mono text-base font-semibold text-[var(--fg)]">
                           {finding.priorityScore}
                         </div>
-                        <div className="text-[10px] text-zinc-500">
+                        <div className="tabular font-mono text-[10px] text-[var(--fg-muted)]">
                           I:{finding.impact} C:{finding.confidence} E:{finding.effort}
                         </div>
                       </div>
                       {isOpen ? (
-                        <ChevronUp className="h-4 w-4 text-zinc-400" />
+                        <ChevronUp className="h-4 w-4 text-[var(--fg-muted)]" />
                       ) : (
-                        <ChevronDown className="h-4 w-4 text-zinc-400" />
+                        <ChevronDown className="h-4 w-4 text-[var(--fg-muted)]" />
                       )}
                     </div>
                   </button>
 
                   {isOpen && (
-                    <div className="space-y-4 border-t border-zinc-800/80 px-4 py-4 text-xs">
-                      <div className="grid gap-4 md:grid-cols-2">
+                    <div className="space-y-4 border-t border-[var(--border)] bg-[var(--surface-subtle)] px-5 py-4 text-xs sm:pl-12">
+                      <div className="grid gap-5 md:grid-cols-2">
                         <div className="space-y-1.5">
-                          <div className="font-semibold uppercase tracking-wider text-zinc-400">
+                          <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[var(--fg-muted)]">
                             Observed Evidence
                           </div>
-                          <ul className="list-disc space-y-1 pl-4 text-zinc-200">
+                          <ul className="list-disc space-y-1 pl-4 text-[var(--fg)]">
                             {finding.evidence.map((ev, i) => (
                               <li key={i}>{ev}</li>
                             ))}
                           </ul>
                         </div>
-                        <div className="space-y-2">
+                        <div className="space-y-3">
                           <div>
-                            <div className="font-semibold uppercase tracking-wider text-zinc-400">
+                            <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[var(--fg-muted)]">
                               Root Cause
                             </div>
-                            <p className="mt-1 text-zinc-300">{finding.rootCause}</p>
+                            <p className="mt-1 leading-relaxed text-[var(--fg-secondary)]">
+                              {finding.rootCause}
+                            </p>
                           </div>
                           <div>
-                            <div className="font-semibold uppercase tracking-wider text-emerald-400">
-                              Recommended Next.js Fix ({finding.estimatedHours})
+                            <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[var(--fg-muted)]">
+                              Recommended Fix · {finding.estimatedHours}
                             </div>
-                            <p className="mt-1 text-zinc-200">{finding.nextJsFix}</p>
+                            <p className="mt-1 leading-relaxed text-[var(--fg)]">
+                              {finding.nextJsFix}
+                            </p>
                           </div>
                         </div>
                       </div>
 
                       {finding.codeHint && (
-                        <div className="rounded-lg border border-zinc-800 bg-zinc-900 p-3">
-                          <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold text-zinc-400">
-                            <Code2 className="h-3.5 w-3.5 text-emerald-400" />
+                        <div className="overflow-hidden rounded-md border border-[var(--border)] bg-[var(--code-bg)]">
+                          <div className="border-b border-[var(--border)] px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.06em] text-[var(--fg-muted)]">
                             Implementation Pattern
                           </div>
-                          <pre className="overflow-x-auto text-xs text-emerald-300">
+                          <pre className="overflow-x-auto p-3 text-xs leading-relaxed text-[var(--code-fg)]">
                             <code>{finding.codeHint}</code>
                           </pre>
                         </div>
@@ -639,100 +641,102 @@ export function AuditResultsView({
             })}
           </div>
         )}
-      </div>
+      </section>
 
-      {/* Next.js Deep Telemetry Grid */}
-      <div className="grid gap-4 lg:grid-cols-2">
+      {/* Next.js Runtime & Third-Party Grid */}
+      <section className="grid gap-6 lg:grid-cols-2">
         {/* Caching & Payloads */}
-        <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5 space-y-4">
-          <div className="flex items-center gap-2">
-            <Layers className="h-4 w-4 text-sky-400" />
-            <h3 className="text-sm font-semibold text-white">
-              Next.js Caching, Hydration & Payload Telemetry
+        <div className="overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)]">
+          <div className="border-b border-[var(--border)] px-5 py-3.5">
+            <h3 className="text-sm font-semibold tracking-[-0.01em] text-[var(--fg)]">
+              Caching, Hydration &amp; Payloads
             </h3>
           </div>
 
-          <div className="grid grid-cols-2 gap-3 text-xs">
-            <div className="rounded-lg border border-zinc-800 bg-zinc-950/60 p-3">
-              <div className="text-zinc-400">HTML Document</div>
-              <div className="mt-1 font-mono text-base font-bold text-white">
+          <div className="grid grid-cols-2 divide-x divide-y divide-[var(--border)] text-xs">
+            <div className="p-4">
+              <div className="text-[11px] text-[var(--fg-muted)]">HTML Document</div>
+              <div className="tabular mt-1 font-mono text-base font-semibold text-[var(--fg)]">
                 {audit.nextjs.htmlSizeKb} KB
               </div>
-              <div className="text-[11px] text-zinc-500">
-                Encoding: {audit.nextjs.contentEncoding ?? "uncompressed"}
+              <div className="mt-0.5 text-[11px] text-[var(--fg-secondary)]">
+                {audit.nextjs.contentEncoding ?? "uncompressed"}
               </div>
             </div>
 
-            <div className="rounded-lg border border-zinc-800 bg-zinc-950/60 p-3">
-              <div className="text-zinc-400">
+            <div className="p-4">
+              <div className="text-[11px] text-[var(--fg-muted)]">
                 {audit.nextjs.payloads.nextDataKb > 0
                   ? "__NEXT_DATA__ Payload"
                   : "RSC __next_f Stream"}
               </div>
               <div
-                className={`mt-1 font-mono text-base font-bold ${
+                className={`tabular mt-1 font-mono text-base font-semibold ${
                   Math.max(audit.nextjs.payloads.nextDataKb, audit.nextjs.payloads.rscFlightKb) >
                   128
-                    ? "text-rose-400"
-                    : "text-emerald-400"
+                    ? "text-[var(--bad)]"
+                    : "text-[var(--fg)]"
                 }`}
               >
                 {audit.nextjs.payloads.nextDataKb > 0
                   ? `${audit.nextjs.payloads.nextDataKb} KB`
                   : `${audit.nextjs.payloads.rscFlightKb} KB`}
               </div>
-              <div className="text-[11px] text-zinc-500">
+              <div className="mt-0.5 text-[11px] text-[var(--fg-secondary)]">
                 {audit.nextjs.payloads.rscChunkCount > 0
-                  ? `${audit.nextjs.payloads.rscChunkCount} RSC flight chunks`
-                  : "Threshold warning: >128 KB"}
+                  ? `${audit.nextjs.payloads.rscChunkCount} flight chunks`
+                  : "Warning threshold >128 KB"}
               </div>
             </div>
 
-            <div className="rounded-lg border border-zinc-800 bg-zinc-950/60 p-3">
-              <div className="text-zinc-400">Sampled /_next/static JS</div>
-              <div className="mt-1 font-mono text-base font-bold text-white">
+            <div className="p-4">
+              <div className="text-[11px] text-[var(--fg-muted)]">/_next/static JS</div>
+              <div className="tabular mt-1 font-mono text-base font-semibold text-[var(--fg)]">
                 {audit.lab.totalJsKb !== undefined
                   ? `${audit.lab.totalJsKb} KB`
                   : `${audit.nextjs.payloads.sampledNextJsChunksKb} KB`}
               </div>
-              <div className="text-[11px] text-zinc-500">
+              <div className="mt-0.5 text-[11px] text-[var(--fg-secondary)]">
                 {audit.lab.unusedJsKb !== undefined
-                  ? `${audit.lab.unusedJsKb} KB unused JS (Lab)`
-                  : `${audit.nextjs.payloads.nextJsChunkCount} Next.js chunks linked`}
+                  ? `${audit.lab.unusedJsKb} KB unused (Lab)`
+                  : `${audit.nextjs.payloads.nextJsChunkCount} chunks linked`}
               </div>
             </div>
 
-            <div className="rounded-lg border border-zinc-800 bg-zinc-950/60 p-3">
-              <div className="text-zinc-400">Cache Status</div>
+            <div className="p-4">
+              <div className="text-[11px] text-[var(--fg-muted)]">Cache Status</div>
               <div
-                className={`mt-1 font-mono text-base font-bold ${
+                className={`mt-1 font-mono text-base font-semibold ${
                   audit.nextjs.cacheHeaders.isCacheHit
-                    ? "text-emerald-400"
+                    ? "text-[var(--ok)]"
                     : audit.nextjs.cacheHeaders.isDynamicBypass
-                      ? "text-amber-400"
-                      : "text-zinc-300"
+                      ? "text-[var(--warn)]"
+                      : "text-[var(--fg)]"
                 }`}
               >
                 {audit.nextjs.cacheHeaders.xVercelCache ||
                   audit.nextjs.cacheHeaders.xNextjsCache ||
-                  (audit.nextjs.cacheHeaders.isDynamicBypass ? "BYPASS / NO-STORE" : "UNSET")}
+                  (audit.nextjs.cacheHeaders.isDynamicBypass ? "BYPASS" : "UNSET")}
               </div>
-              <div className="truncate text-[11px] text-zinc-500" title={audit.nextjs.cacheHeaders.cacheControl ?? ""}>
+              <div
+                className="mt-0.5 truncate font-mono text-[11px] text-[var(--fg-secondary)]"
+                title={audit.nextjs.cacheHeaders.cacheControl ?? ""}
+              >
                 {audit.nextjs.cacheHeaders.cacheControl ?? "No Cache-Control header"}
               </div>
             </div>
           </div>
 
           {audit.nextjs.detectedSignals.length > 0 && (
-            <div className="space-y-1.5">
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
-                Detected Framework Signals
+            <div className="border-t border-[var(--border)] p-4">
+              <div className="mb-2 text-[10px] font-semibold uppercase tracking-[0.06em] text-[var(--fg-muted)]">
+                Framework Signals
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {audit.nextjs.detectedSignals.map((sig, i) => (
                   <span
                     key={i}
-                    className="rounded-md border border-zinc-800 bg-zinc-950 px-2 py-1 font-mono text-[11px] text-zinc-300"
+                    className="rounded border border-[var(--border)] bg-[var(--surface-subtle)] px-2 py-0.5 font-mono text-[11px] text-[var(--fg-secondary)]"
                   >
                     {sig}
                   </span>
@@ -743,153 +747,145 @@ export function AuditResultsView({
         </div>
 
         {/* Third-Party Scripts, Images & Fonts */}
-        <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5 space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <ShieldAlert className="h-4 w-4 text-rose-400" />
-              <h3 className="text-sm font-semibold text-white">
-                Third-Party INP Risks, Images & Fonts
-              </h3>
-            </div>
-            <span className="text-xs text-zinc-400">
-              {audit.nextjs.scripts.thirdPartyCount} 3P script(s) ·{" "}
-              {audit.nextjs.scripts.renderBlockingHead} blocking
+        <div className="overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)]">
+          <div className="flex items-center justify-between border-b border-[var(--border)] px-5 py-3.5">
+            <h3 className="text-sm font-semibold tracking-[-0.01em] text-[var(--fg)]">
+              Third-Party Scripts, Images &amp; Fonts
+            </h3>
+            <span className="tabular font-mono text-[11px] text-[var(--fg-muted)]">
+              {audit.nextjs.scripts.thirdPartyCount} 3P · {audit.nextjs.scripts.renderBlockingHead}{" "}
+              blocking
             </span>
           </div>
 
-          {audit.nextjs.scripts.thirdParties.length > 0 ? (
-            <div className="max-h-40 overflow-y-auto rounded-lg border border-zinc-800 bg-zinc-950/70">
-              <table className="w-full text-left text-xs">
-                <thead className="border-b border-zinc-800 text-[10px] uppercase text-zinc-500">
-                  <tr>
-                    <th className="px-3 py-2">Vendor</th>
-                    <th className="px-3 py-2">Category</th>
-                    <th className="px-3 py-2">INP Risk</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-zinc-800/60">
-                  {audit.nextjs.scripts.thirdParties.map((tp, idx) => (
-                    <tr key={idx}>
-                      <td className="px-3 py-1.5 font-medium text-zinc-200">{tp.name}</td>
-                      <td className="px-3 py-1.5 text-zinc-400">{tp.category}</td>
-                      <td className="px-3 py-1.5">
-                        <span
-                          className={`rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase ${
-                            tp.inpRisk === "high"
-                              ? "bg-rose-500/15 text-rose-300"
-                              : tp.inpRisk === "medium"
-                                ? "bg-amber-500/15 text-amber-300"
-                                : "bg-zinc-800 text-zinc-400"
-                          }`}
-                        >
-                          {tp.inpRisk}
-                        </span>
-                      </td>
+          <div className="p-4 space-y-4">
+            {audit.nextjs.scripts.thirdParties.length > 0 ? (
+              <div className="max-h-44 overflow-y-auto rounded-md border border-[var(--border)]">
+                <table className="w-full text-left text-xs">
+                  <thead className="border-b border-[var(--border)] bg-[var(--surface-subtle)] text-[10px] uppercase tracking-[0.06em] text-[var(--fg-muted)]">
+                    <tr>
+                      <th className="px-3 py-2 font-medium">Vendor</th>
+                      <th className="px-3 py-2 font-medium">Category</th>
+                      <th className="px-3 py-2 font-medium">INP Risk</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ) : (
-            <div className="rounded-lg border border-zinc-800 bg-zinc-950/60 px-3 py-2.5 text-xs text-zinc-400">
-              No heavy marketing/chat third-party tags detected in initial HTML (note: some tags
-              inject dynamically after hydration — check DevTools Network).
-            </div>
-          )}
-
-          <div className="grid grid-cols-2 gap-3 text-xs">
-            <div className="rounded-lg border border-zinc-800 bg-zinc-950/60 p-3 space-y-1">
-              <div className="flex items-center gap-1.5 font-semibold text-zinc-200">
-                <ImageIcon className="h-3.5 w-3.5 text-amber-400" />
-                Image Audit ({audit.nextjs.images.totalImages})
+                  </thead>
+                  <tbody className="divide-y divide-[var(--border)]">
+                    {audit.nextjs.scripts.thirdParties.map((tp, idx) => (
+                      <tr key={idx}>
+                        <td className="px-3 py-1.5 font-medium text-[var(--fg)]">{tp.name}</td>
+                        <td className="px-3 py-1.5 text-[var(--fg-secondary)]">{tp.category}</td>
+                        <td className="px-3 py-1.5">
+                          <span
+                            className={`font-mono text-[11px] uppercase ${
+                              tp.inpRisk === "high"
+                                ? "text-[var(--bad)]"
+                                : tp.inpRisk === "medium"
+                                  ? "text-[var(--warn)]"
+                                  : "text-[var(--fg-muted)]"
+                            }`}
+                          >
+                            {tp.inpRisk}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
-              <p className="text-[11px] text-zinc-400">
-                next/image: <strong className="text-zinc-200">{audit.nextjs.images.usesNextImageCount}</strong>
-              </p>
-              <p className="text-[11px] text-zinc-400">
-                Lazy hero images:{" "}
-                <strong
-                  className={
-                    audit.nextjs.images.lazyLoadedHeroCandidates > 0
-                      ? "text-rose-400"
-                      : "text-emerald-400"
-                  }
-                >
-                  {audit.nextjs.images.lazyLoadedHeroCandidates}
-                </strong>
-              </p>
-              <p className="text-[11px] text-zinc-400">
-                Missing dimensions:{" "}
-                <strong
-                  className={
-                    audit.nextjs.images.missingDimensionsCount > 0
-                      ? "text-amber-400"
-                      : "text-emerald-400"
-                  }
-                >
-                  {audit.nextjs.images.missingDimensionsCount}
-                </strong>
-              </p>
-            </div>
-
-            <div className="rounded-lg border border-zinc-800 bg-zinc-950/60 p-3 space-y-1">
-              <div className="flex items-center gap-1.5 font-semibold text-zinc-200">
-                <Type className="h-3.5 w-3.5 text-sky-400" />
-                Font & Head Audit
+            ) : (
+              <div className="rounded-md border border-[var(--border)] bg-[var(--surface-subtle)] px-3.5 py-2.5 text-xs text-[var(--fg-secondary)]">
+                No heavy third-party tags detected in initial HTML. Check DevTools Network for tags
+                injected post-hydration.
               </div>
-              <p className="text-[11px] text-zinc-400">
-                next/font detected:{" "}
-                <strong
-                  className={
-                    audit.nextjs.fonts.usesNextFont ? "text-emerald-400" : "text-amber-400"
-                  }
-                >
-                  {audit.nextjs.fonts.usesNextFont ? "Yes" : "No"}
-                </strong>
-              </p>
-              <p className="text-[11px] text-zinc-400">
-                External Google Fonts:{" "}
-                <strong
-                  className={
-                    audit.nextjs.fonts.externalGoogleFontsLinks > 0
-                      ? "text-rose-400"
-                      : "text-emerald-400"
-                  }
-                >
-                  {audit.nextjs.fonts.externalGoogleFontsLinks}
-                </strong>
-              </p>
-              <p className="text-[11px] text-zinc-400">
-                Blocking head CSS/JS:{" "}
-                <strong className="text-zinc-200">
-                  {audit.nextjs.stylesheets.renderBlockingHead} CSS /{" "}
-                  {audit.nextjs.scripts.renderBlockingHead} JS
-                </strong>
-              </p>
+            )}
+
+            <div className="grid grid-cols-2 divide-x divide-[var(--border)] rounded-md border border-[var(--border)] text-xs">
+              <div className="space-y-1.5 p-3.5">
+                <div className="font-medium text-[var(--fg)]">
+                  Images{" "}
+                  <span className="tabular font-mono text-[var(--fg-muted)]">
+                    ({audit.nextjs.images.totalImages})
+                  </span>
+                </div>
+                <div className="flex justify-between text-[11px] text-[var(--fg-secondary)]">
+                  <span>next/image</span>
+                  <span className="tabular font-mono font-medium text-[var(--fg)]">
+                    {audit.nextjs.images.usesNextImageCount}
+                  </span>
+                </div>
+                <div className="flex justify-between text-[11px] text-[var(--fg-secondary)]">
+                  <span>Lazy hero</span>
+                  <span
+                    className={`tabular font-mono font-medium ${
+                      audit.nextjs.images.lazyLoadedHeroCandidates > 0
+                        ? "text-[var(--bad)]"
+                        : "text-[var(--ok)]"
+                    }`}
+                  >
+                    {audit.nextjs.images.lazyLoadedHeroCandidates}
+                  </span>
+                </div>
+                <div className="flex justify-between text-[11px] text-[var(--fg-secondary)]">
+                  <span>No dimensions</span>
+                  <span
+                    className={`tabular font-mono font-medium ${
+                      audit.nextjs.images.missingDimensionsCount > 0
+                        ? "text-[var(--warn)]"
+                        : "text-[var(--ok)]"
+                    }`}
+                  >
+                    {audit.nextjs.images.missingDimensionsCount}
+                  </span>
+                </div>
+              </div>
+
+              <div className="space-y-1.5 p-3.5">
+                <div className="font-medium text-[var(--fg)]">Fonts &amp; Head</div>
+                <div className="flex justify-between text-[11px] text-[var(--fg-secondary)]">
+                  <span>next/font</span>
+                  <span
+                    className={`font-mono font-medium ${
+                      audit.nextjs.fonts.usesNextFont ? "text-[var(--ok)]" : "text-[var(--warn)]"
+                    }`}
+                  >
+                    {audit.nextjs.fonts.usesNextFont ? "Yes" : "No"}
+                  </span>
+                </div>
+                <div className="flex justify-between text-[11px] text-[var(--fg-secondary)]">
+                  <span>Ext. Google Fonts</span>
+                  <span
+                    className={`tabular font-mono font-medium ${
+                      audit.nextjs.fonts.externalGoogleFontsLinks > 0
+                        ? "text-[var(--bad)]"
+                        : "text-[var(--ok)]"
+                    }`}
+                  >
+                    {audit.nextjs.fonts.externalGoogleFontsLinks}
+                  </span>
+                </div>
+                <div className="flex justify-between text-[11px] text-[var(--fg-secondary)]">
+                  <span>Blocking head</span>
+                  <span className="tabular font-mono font-medium text-[var(--fg)]">
+                    {audit.nextjs.stylesheets.renderBlockingHead} CSS /{" "}
+                    {audit.nextjs.scripts.renderBlockingHead} JS
+                  </span>
+                </div>
+              </div>
             </div>
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* Unused icon suppressions via minimal metadata footer */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-zinc-800/70 bg-zinc-900/30 px-4 py-2.5 text-[11px] text-zinc-500">
-        <span className="flex items-center gap-1.5">
-          <Activity className="h-3.5 w-3.5 text-emerald-500" />
-          Lab vs Field note: CrUX field metrics reflect a 28-day rolling window of real Chrome
-          users; lab metrics reflect a single synthetic run.
+      {/* Metadata Footer */}
+      <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-4 text-[11px] text-[var(--fg-muted)]">
+        <span>
+          CrUX field values reflect a 28-day rolling window of real Chrome traffic; lab values
+          reflect a single synthetic run.
         </span>
-        <span className="flex items-center gap-3">
-          <span className="inline-flex items-center gap-1">
-            <Globe className="h-3 w-3" /> {audit.origin}
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <Database className="h-3 w-3" /> PSI: {audit.apiStatus.psiStatus}
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <FileText className="h-3 w-3" /> CrUX: {audit.apiStatus.cruxStatus}
-          </span>
+        <span className="font-mono">
+          {audit.origin} · PSI: {audit.apiStatus.psiStatus} · CrUX: {audit.apiStatus.cruxStatus}
         </span>
-      </div>
+      </footer>
     </div>
   );
 }

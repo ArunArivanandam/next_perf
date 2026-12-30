@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { Building2, Check, Copy, Download, FileText, Mail, Video } from "lucide-react";
+import { Check, Copy, Download } from "lucide-react";
 import { generateTeardownAssets } from "@/lib/audit/teardown";
 import type { AuditResult } from "@/lib/audit/types";
 
@@ -29,13 +29,12 @@ export function TeardownStudio({ audit, consultantName }: TeardownStudioProps) {
 
   if (!audit || !assets) {
     return (
-      <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-10 text-center">
-        <Video className="mx-auto h-8 w-8 text-zinc-600" />
-        <h3 className="mt-3 text-sm font-semibold text-white">No Audit Loaded Yet</h3>
-        <p className="mt-1 text-xs text-zinc-400">
-          Run an audit on the <strong>Site Audit</strong> tab (or pick a site from{" "}
-          <strong>Prospect Tracker</strong>) to auto-generate a 5-minute Loom teardown script,
-          cold outreach email, agency pitch, and full diagnostic report.
+      <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-6 py-12 text-center">
+        <h3 className="text-sm font-semibold text-[var(--fg)]">No Audit Loaded</h3>
+        <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-[var(--fg-secondary)]">
+          Run an audit on the <strong className="text-[var(--fg)]">Audit</strong> tab or open a
+          saved site from <strong className="text-[var(--fg)]">Prospects</strong> to generate a
+          Loom teardown script, outreach copy, and diagnostic Markdown report.
         </p>
       </div>
     );
@@ -59,187 +58,219 @@ export function TeardownStudio({ audit, consultantName }: TeardownStudioProps) {
 
   const host = new URL(audit.normalizedUrl).hostname.replace(/^www\./, "");
 
+  const docTabs = [
+    { key: "loom" as const, label: "Loom Script" },
+    { key: "cold" as const, label: "Cold Email" },
+    { key: "agency" as const, label: "Agency Pitch" },
+    { key: "report" as const, label: "Diagnostic Report" },
+  ];
+
   return (
-    <div className="space-y-5">
-      {/* Personalization Controls */}
-      <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+    <div className="space-y-6">
+      {/* Context & Personalization Bar */}
+      <section className="overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)]">
+        <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--border)] px-5 py-3.5">
           <div>
-            <h3 className="text-sm font-semibold text-white">
-              Teardown & Outreach Studio — <span className="text-emerald-400">{host}</span>
+            <h3 className="text-sm font-semibold tracking-[-0.01em] text-[var(--fg)]">
+              Teardown &amp; Outreach
+              <span className="ml-2 font-mono text-xs font-normal text-[var(--fg-secondary)]">
+                {host}
+              </span>
             </h3>
-            <p className="text-xs text-zinc-400">
-              Built directly from your Week 2–8 playbook: evidence-first 5-min Loom, problem-named
-              subject line, zero-pitch close.
-            </p>
           </div>
+          <span className="text-[11px] text-[var(--fg-muted)]">
+            Evidence-first script and outreach drafts populated from audit telemetry
+          </span>
         </div>
-        <div className="grid gap-3 sm:grid-cols-3">
+
+        <div className="grid gap-4 p-5 sm:grid-cols-3">
           <div>
-            <label className="mb-1 block text-[11px] font-medium text-zinc-400">
-              Recipient First Name
+            <label className="mb-1.5 block text-[11px] font-medium text-[var(--fg-secondary)]">
+              Recipient Name
             </label>
             <input
               value={recipientName}
               onChange={(e) => setRecipientName(e.target.value)}
-              className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-xs text-white focus:border-emerald-500 focus:outline-none"
+              className="h-9 w-full rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 text-xs text-[var(--fg)] focus:border-[var(--border-strong)] focus:outline-none"
             />
           </div>
           <div>
-            <label className="mb-1 block text-[11px] font-medium text-zinc-400">
-              Loom Video Link
+            <label className="mb-1.5 block text-[11px] font-medium text-[var(--fg-secondary)]">
+              Loom Video URL
             </label>
             <input
               value={loomLink}
               onChange={(e) => setLoomLink(e.target.value)}
-              className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-1.5 font-mono text-xs text-white focus:border-emerald-500 focus:outline-none"
+              className="h-9 w-full rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 font-mono text-xs text-[var(--fg)] focus:border-[var(--border-strong)] focus:outline-none"
             />
           </div>
           <div>
-            <label className="mb-1 block text-[11px] font-medium text-zinc-400">
-              Agency Name (for Agency Pitch)
+            <label className="mb-1.5 block text-[11px] font-medium text-[var(--fg-secondary)]">
+              Agency Name
             </label>
             <input
               value={agencyName}
               onChange={(e) => setAgencyName(e.target.value)}
-              className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-xs text-white focus:border-emerald-500 focus:outline-none"
+              className="h-9 w-full rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 text-xs text-[var(--fg)] focus:border-[var(--border-strong)] focus:outline-none"
             />
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* Document Tabs */}
-      <div className="flex flex-wrap gap-2">
-        {(
-          [
-            ["loom", "5-Min Loom Script", Video],
-            ["cold", "Cold Email (VP Eng / Founder)", Mail],
-            ["agency", "Agency Channel Pitch", Building2],
-            ["report", "Full Diagnostic Report (.md)", FileText],
-          ] as const
-        ).map(([key, label, Icon]) => (
-          <button
-            key={key}
-            onClick={() => setActiveDoc(key)}
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-3.5 py-2 text-xs font-medium transition ${
-              activeDoc === key
-                ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-200"
-                : "border-zinc-800 bg-zinc-900/60 text-zinc-400 hover:text-zinc-200"
-            }`}
-          >
-            <Icon className="h-3.5 w-3.5" />
-            {label}
-          </button>
-        ))}
-      </div>
-
-      {/* Active Document Panel */}
-      <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5">
-        {activeDoc === "loom" && (
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <h4 className="text-sm font-semibold text-white">5-Minute Loom Teardown Teleprompter</h4>
-              <div className="flex gap-2">
+      {/* Document Workspace */}
+      <section className="overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)]">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] px-5">
+          <div className="flex items-center gap-1 overflow-x-auto">
+            {docTabs.map((tab) => {
+              const isActive = activeDoc === tab.key;
+              return (
                 <button
-                  onClick={() => copyText("loom", assets.loomScript)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs text-zinc-200 hover:bg-zinc-700"
+                  key={tab.key}
+                  type="button"
+                  onClick={() => setActiveDoc(tab.key)}
+                  className={`relative whitespace-nowrap px-3 py-3 text-xs font-medium transition-colors ${
+                    isActive
+                      ? "text-[var(--fg)]"
+                      : "text-[var(--fg-secondary)] hover:text-[var(--fg)]"
+                  }`}
                 >
-                  {copiedKey === "loom" ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
-                  {copiedKey === "loom" ? "Copied" : "Copy Script"}
+                  {tab.label}
+                  {isActive && (
+                    <span className="absolute inset-x-3 bottom-0 h-[2px] bg-[var(--fg)]" />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex items-center gap-2 py-2">
+            {activeDoc === "loom" && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => copyText("loom", assets.loomScript)}
+                  className="inline-flex h-7 items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--fg)] hover:border-[var(--border-strong)]"
+                >
+                  {copiedKey === "loom" ? (
+                    <Check className="h-3.5 w-3.5 text-[var(--ok)]" />
+                  ) : (
+                    <Copy className="h-3.5 w-3.5 text-[var(--fg-secondary)]" />
+                  )}
+                  {copiedKey === "loom" ? "Copied" : "Copy"}
                 </button>
                 <button
+                  type="button"
                   onClick={() => downloadMarkdown(`${host}-loom-script.md`, assets.loomScript)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs text-zinc-200 hover:bg-zinc-700"
+                  className="inline-flex h-7 items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--fg-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--fg)]"
                 >
                   <Download className="h-3.5 w-3.5" />
                   .md
                 </button>
-              </div>
-            </div>
-            <pre className="max-h-[540px] overflow-y-auto whitespace-pre-wrap rounded-lg border border-zinc-800 bg-zinc-950 p-4 font-sans text-xs leading-relaxed text-zinc-200">
-              {assets.loomScript}
-            </pre>
-          </div>
-        )}
+              </>
+            )}
 
-        {activeDoc === "cold" && (
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <h4 className="text-sm font-semibold text-white">Direct Cold Email (VP Eng / Founder)</h4>
+            {activeDoc === "cold" && (
               <button
+                type="button"
                 onClick={() =>
                   copyText("cold", `Subject: ${assets.coldEmailSubject}\n\n${assets.coldEmailBody}`)
                 }
-                className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs text-zinc-200 hover:bg-zinc-700"
+                className="inline-flex h-7 items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--fg)] hover:border-[var(--border-strong)]"
               >
-                {copiedKey === "cold" ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
-                {copiedKey === "cold" ? "Copied Email" : "Copy Subject + Body"}
+                {copiedKey === "cold" ? (
+                  <Check className="h-3.5 w-3.5 text-[var(--ok)]" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5 text-[var(--fg-secondary)]" />
+                )}
+                {copiedKey === "cold" ? "Copied Email" : "Copy Subject & Body"}
               </button>
-            </div>
-            <div className="rounded-lg border border-zinc-800 bg-zinc-950 px-3.5 py-2 text-xs">
-              <span className="mr-2 font-semibold text-zinc-400">Subject:</span>
-              <span className="text-emerald-300">{assets.coldEmailSubject}</span>
-            </div>
-            <pre className="whitespace-pre-wrap rounded-lg border border-zinc-800 bg-zinc-950 p-4 font-sans text-xs leading-relaxed text-zinc-200">
-              {assets.coldEmailBody}
-            </pre>
-          </div>
-        )}
+            )}
 
-        {activeDoc === "agency" && (
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <h4 className="text-sm font-semibold text-white">SEO / Growth Agency Partner Pitch</h4>
+            {activeDoc === "agency" && (
               <button
+                type="button"
                 onClick={() =>
                   copyText(
                     "agency",
                     `Subject: ${assets.agencyEmailSubject}\n\n${assets.agencyEmailBody}`,
                   )
                 }
-                className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs text-zinc-200 hover:bg-zinc-700"
+                className="inline-flex h-7 items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--fg)] hover:border-[var(--border-strong)]"
               >
-                {copiedKey === "agency" ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
-                {copiedKey === "agency" ? "Copied Pitch" : "Copy Subject + Body"}
+                {copiedKey === "agency" ? (
+                  <Check className="h-3.5 w-3.5 text-[var(--ok)]" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5 text-[var(--fg-secondary)]" />
+                )}
+                {copiedKey === "agency" ? "Copied Pitch" : "Copy Subject & Body"}
               </button>
-            </div>
-            <div className="rounded-lg border border-zinc-800 bg-zinc-950 px-3.5 py-2 text-xs">
-              <span className="mr-2 font-semibold text-zinc-400">Subject:</span>
-              <span className="text-sky-300">{assets.agencyEmailSubject}</span>
-            </div>
-            <pre className="whitespace-pre-wrap rounded-lg border border-zinc-800 bg-zinc-950 p-4 font-sans text-xs leading-relaxed text-zinc-200">
-              {assets.agencyEmailBody}
-            </pre>
-          </div>
-        )}
+            )}
 
-        {activeDoc === "report" && (
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <h4 className="text-sm font-semibold text-white">Client Diagnostic Report (Markdown)</h4>
-              <div className="flex gap-2">
+            {activeDoc === "report" && (
+              <>
                 <button
+                  type="button"
                   onClick={() => copyText("report", assets.fullReportMarkdown)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs text-zinc-200 hover:bg-zinc-700"
+                  className="inline-flex h-7 items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--fg)] hover:border-[var(--border-strong)]"
                 >
-                  {copiedKey === "report" ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
+                  {copiedKey === "report" ? (
+                    <Check className="h-3.5 w-3.5 text-[var(--ok)]" />
+                  ) : (
+                    <Copy className="h-3.5 w-3.5 text-[var(--fg-secondary)]" />
+                  )}
                   {copiedKey === "report" ? "Copied" : "Copy Markdown"}
                 </button>
                 <button
+                  type="button"
                   onClick={() => downloadMarkdown(`${host}-perf-report.md`, assets.fullReportMarkdown)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs text-zinc-200 hover:bg-zinc-700"
+                  className="inline-flex h-7 items-center gap-1.5 rounded-md bg-[var(--accent)] px-2.5 text-xs font-medium text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
                 >
                   <Download className="h-3.5 w-3.5" />
                   Download .md
                 </button>
+              </>
+            )}
+          </div>
+        </div>
+
+        <div className="p-5">
+          {activeDoc === "loom" && (
+            <pre className="max-h-[560px] overflow-y-auto whitespace-pre-wrap rounded-md border border-[var(--border)] bg-[var(--surface-subtle)] p-5 font-sans text-[13px] leading-relaxed text-[var(--fg)]">
+              {assets.loomScript}
+            </pre>
+          )}
+
+          {activeDoc === "cold" && (
+            <div className="space-y-3">
+              <div className="flex items-baseline gap-2 rounded-md border border-[var(--border)] bg-[var(--surface-subtle)] px-4 py-2.5 text-xs">
+                <span className="shrink-0 font-medium text-[var(--fg-muted)]">Subject</span>
+                <span className="font-medium text-[var(--fg)]">{assets.coldEmailSubject}</span>
               </div>
+              <pre className="whitespace-pre-wrap rounded-md border border-[var(--border)] bg-[var(--surface-subtle)] p-5 font-sans text-[13px] leading-relaxed text-[var(--fg)]">
+                {assets.coldEmailBody}
+              </pre>
             </div>
-            <pre className="max-h-[540px] overflow-y-auto whitespace-pre-wrap rounded-lg border border-zinc-800 bg-zinc-950 p-4 font-mono text-xs leading-relaxed text-zinc-300">
+          )}
+
+          {activeDoc === "agency" && (
+            <div className="space-y-3">
+              <div className="flex items-baseline gap-2 rounded-md border border-[var(--border)] bg-[var(--surface-subtle)] px-4 py-2.5 text-xs">
+                <span className="shrink-0 font-medium text-[var(--fg-muted)]">Subject</span>
+                <span className="font-medium text-[var(--fg)]">{assets.agencyEmailSubject}</span>
+              </div>
+              <pre className="whitespace-pre-wrap rounded-md border border-[var(--border)] bg-[var(--surface-subtle)] p-5 font-sans text-[13px] leading-relaxed text-[var(--fg)]">
+                {assets.agencyEmailBody}
+              </pre>
+            </div>
+          )}
+
+          {activeDoc === "report" && (
+            <pre className="max-h-[560px] overflow-y-auto whitespace-pre-wrap rounded-md border border-[var(--border)] bg-[var(--code-bg)] p-5 font-mono text-xs leading-relaxed text-[var(--code-fg)]">
               {assets.fullReportMarkdown}
             </pre>
-          </div>
-        )}
-      </div>
+          )}
+        </div>
+      </section>
     </div>
   );
 }

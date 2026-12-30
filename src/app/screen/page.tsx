@@ -2,17 +2,10 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import {
-  Activity,
-  ArrowLeft,
-  ArrowRight,
-  CheckCircle2,
-  Loader2,
-  ShieldAlert,
-  Zap,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, Loader2 } from "lucide-react";
 import type { AuditResult } from "@/lib/audit/types";
 import { upsertLocalProspectFromAudit } from "@/lib/storage/client-prospects";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 function fmtMs(val?: number | null): string {
   if (val === undefined || val === null) return "—";
@@ -61,177 +54,187 @@ export default function PublicScreenerPage() {
   };
 
   return (
-    <div className="min-h-screen bg-zinc-950 text-zinc-100">
-      <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
-        <div className="mb-8 flex items-center justify-between">
+    <div className="min-h-screen bg-[var(--bg)] text-[var(--fg)]">
+      <header className="border-b border-[var(--border)] bg-[var(--surface)]">
+        <div className="mx-auto flex h-14 max-w-4xl items-center justify-between px-4 sm:px-6">
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 text-xs text-zinc-400 hover:text-white"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--fg-secondary)] transition-colors hover:text-[var(--fg)]"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            Back to Internal Workbench
+            Workbench
           </Link>
-          <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300">
-            Playbook Week 13–16 Inbound Asset
-          </span>
-        </div>
-
-        {/* Hero */}
-        <div className="text-center">
-          <div className="mx-auto mb-4 inline-flex items-center gap-2 rounded-full border border-zinc-800 bg-zinc-900 px-3 py-1 text-xs text-zinc-300">
-            <Zap className="h-3.5 w-3.5 text-emerald-400" />
-            Free Next.js Core Web Vitals Screener
+          <div className="flex items-center gap-3">
+            <span className="font-mono text-[11px] text-[var(--fg-muted)]">
+              NextPerf CWV Screener
+            </span>
+            <ThemeToggle />
           </div>
-          <h1 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">
-            Find why your Next.js site fails Core Web Vitals — in 30 seconds
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-4xl px-4 py-14 sm:px-6">
+        {/* Hero */}
+        <section className="mx-auto max-w-2xl text-center">
+          <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--fg-muted)]">
+            Next.js Core Web Vitals Diagnostic
+          </p>
+          <h1 className="mt-3 text-3xl font-semibold tracking-[-0.03em] text-[var(--fg)] sm:text-4xl">
+            Find why your Next.js site fails Core Web Vitals
           </h1>
-          <p className="mx-auto mt-3 max-w-2xl text-sm text-zinc-400">
-            Enter a production URL. Get your 28-day real-user Chrome UX baseline, Next.js hydration
-            &amp; cache diagnostics, and the top 3 likely root causes slowing down revenue pages.
+          <p className="mt-3 text-sm leading-relaxed text-[var(--fg-secondary)]">
+            Inspect 28-day real-user Chrome UX telemetry, hydration and cache headers, and the top
+            three bottlenecks slowing down revenue pages.
           </p>
 
           <form
             onSubmit={handleScreen}
-            className="mx-auto mt-7 flex max-w-xl flex-col gap-2.5 sm:flex-row"
+            className="mx-auto mt-8 flex max-w-xl flex-col overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)] shadow-[0_1px_2px_rgba(0,0,0,0.03)] focus-within:border-[var(--border-strong)] sm:flex-row"
           >
             <input
               type="text"
               value={url}
               onChange={(e) => setUrl(e.target.value)}
               placeholder="https://yourstore.com"
-              className="flex-1 rounded-xl border border-zinc-700 bg-zinc-900 px-4 py-3 font-mono text-sm text-white placeholder:text-zinc-500 focus:border-emerald-500 focus:outline-none"
+              aria-label="Production URL"
+              className="h-11 flex-1 bg-transparent px-4 font-mono text-sm text-[var(--fg)] placeholder:text-[var(--fg-muted)] focus:outline-none"
             />
             <button
               type="submit"
               disabled={loading || !url.trim()}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-500 px-6 py-3 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:opacity-50"
+              className="inline-flex h-11 items-center justify-center gap-2 bg-[var(--accent)] px-5 text-xs font-medium text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)] disabled:opacity-40"
             >
               {loading ? (
                 <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Scanning...
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  Scanning
                 </>
               ) : (
                 <>
-                  <Activity className="h-4 w-4" />
-                  Screen My Site
+                  Run Screener
+                  <ArrowRight className="h-3.5 w-3.5" />
                 </>
               )}
             </button>
           </form>
 
-          {error && (
-            <p className="mt-3 text-xs text-rose-400">{error}</p>
-          )}
-        </div>
+          {error && <p className="mt-3 text-xs text-[var(--bad)]">{error}</p>}
+        </section>
 
         {/* Screener Output */}
         {result && (
-          <div className="mt-10 space-y-6">
-            <div className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-6">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800 pb-4">
+          <section className="mt-12 space-y-6">
+            <div className="overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)]">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] px-6 py-4">
                 <div>
-                  <div className="text-xs text-zinc-400">Screened Property</div>
-                  <div className="font-mono text-base font-bold text-white">
+                  <div className="text-[11px] text-[var(--fg-muted)]">Screened URL</div>
+                  <div className="mt-0.5 font-mono text-sm font-semibold text-[var(--fg)]">
                     {result.normalizedUrl}
                   </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <span className="rounded-full border border-emerald-500/30 bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-300">
+                <div className="flex items-center gap-3 text-xs">
+                  <span className="font-mono text-[var(--fg-secondary)]">
                     {result.nextjs.isNextJs
-                      ? `Next.js (${result.nextjs.routerType})`
+                      ? `Next.js · ${result.nextjs.routerType}`
                       : "Web App"}
                   </span>
-                  <span className="rounded-full border border-zinc-700 bg-zinc-800 px-3 py-1 text-xs font-semibold text-zinc-200">
-                    Health: {result.healthScore}/100
+                  <span className="text-[var(--border-strong)]">|</span>
+                  <span className="tabular font-mono font-semibold text-[var(--fg)]">
+                    Health {result.healthScore}/100
                   </span>
                 </div>
               </div>
 
-              <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <div className="rounded-xl border border-zinc-800 bg-zinc-950 p-3.5">
-                  <div className="text-[11px] text-zinc-400">LCP (target ≤ 2.5s)</div>
-                  <div className="mt-1 font-mono text-xl font-bold text-white">
+              <div className="grid grid-cols-2 divide-x divide-y divide-[var(--border)] border-b border-[var(--border)] sm:grid-cols-4 sm:divide-y-0">
+                <div className="p-4">
+                  <div className="text-[11px] text-[var(--fg-muted)]">LCP (≤ 2.50s)</div>
+                  <div className="tabular mt-1 font-mono text-xl font-semibold text-[var(--fg)]">
                     {fmtMs(result.field.lcp?.p75 ?? result.lab.lcpMs)}
                   </div>
                 </div>
-                <div className="rounded-xl border border-zinc-800 bg-zinc-950 p-3.5">
-                  <div className="text-[11px] text-zinc-400">INP / TBT (≤ 200ms)</div>
-                  <div className="mt-1 font-mono text-xl font-bold text-white">
+                <div className="p-4">
+                  <div className="text-[11px] text-[var(--fg-muted)]">INP / TBT (≤ 200ms)</div>
+                  <div className="tabular mt-1 font-mono text-xl font-semibold text-[var(--fg)]">
                     {fmtMs(result.field.inp?.p75 ?? result.lab.tbtMs)}
                   </div>
                 </div>
-                <div className="rounded-xl border border-zinc-800 bg-zinc-950 p-3.5">
-                  <div className="text-[11px] text-zinc-400">CLS (target ≤ 0.10)</div>
-                  <div className="mt-1 font-mono text-xl font-bold text-white">
+                <div className="p-4">
+                  <div className="text-[11px] text-[var(--fg-muted)]">CLS (≤ 0.10)</div>
+                  <div className="tabular mt-1 font-mono text-xl font-semibold text-[var(--fg)]">
                     {result.field.cls?.p75 ?? result.lab.cls ?? "—"}
                   </div>
                 </div>
-                <div className="rounded-xl border border-zinc-800 bg-zinc-950 p-3.5">
-                  <div className="text-[11px] text-zinc-400">Server TTFB</div>
-                  <div className="mt-1 font-mono text-xl font-bold text-white">
+                <div className="p-4">
+                  <div className="text-[11px] text-[var(--fg-muted)]">Server TTFB</div>
+                  <div className="tabular mt-1 font-mono text-xl font-semibold text-[var(--fg)]">
                     {fmtMs(result.field.ttfb?.p75 ?? result.nextjs.measuredTtfbMs)}
                   </div>
                 </div>
               </div>
 
-              {/* Top 3 Likely Causes */}
-              <div className="mt-6 space-y-3">
-                <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
-                  <ShieldAlert className="h-4 w-4 text-amber-400" />
-                  Top 3 Likely Root Causes
+              {/* Top 3 Findings */}
+              <div className="p-6">
+                <h2 className="text-xs font-semibold uppercase tracking-[0.06em] text-[var(--fg-muted)]">
+                  Top Root Causes
                 </h2>
+
                 {result.top3Findings.length === 0 ? (
-                  <div className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-xs text-emerald-200">
-                    <CheckCircle2 className="h-4 w-4" />
-                    Looking solid on this landing URL — check your checkout or product templates!
+                  <div className="mt-4 flex items-center gap-2 rounded-md border border-[var(--ok-border)] bg-[var(--ok-bg)] p-4 text-xs text-[var(--ok)]">
+                    <CheckCircle2 className="h-4 w-4 shrink-0" />
+                    No major bottlenecks flagged on this landing URL — check product or checkout
+                    templates as well.
                   </div>
                 ) : (
-                  result.top3Findings.map((f, idx) => (
-                    <div
-                      key={f.id}
-                      className="rounded-xl border border-zinc-800 bg-zinc-950/70 p-4"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-sm font-semibold text-white">
-                          {idx + 1}. {f.title}
-                        </span>
-                        <span className="rounded bg-emerald-500/15 px-2 py-0.5 text-[11px] font-medium text-emerald-300">
-                          {f.expectedGain}
-                        </span>
+                  <div className="mt-4 divide-y divide-[var(--border)] rounded-md border border-[var(--border)]">
+                    {result.top3Findings.map((f, idx) => (
+                      <div key={f.id} className="p-4">
+                        <div className="flex flex-wrap items-baseline justify-between gap-2">
+                          <div className="flex items-baseline gap-2.5">
+                            <span className="tabular font-mono text-xs text-[var(--fg-muted)]">
+                              0{idx + 1}
+                            </span>
+                            <span className="text-sm font-medium text-[var(--fg)]">{f.title}</span>
+                          </div>
+                          <span className="font-mono text-xs text-[var(--ok)]">
+                            {f.expectedGain}
+                          </span>
+                        </div>
+                        <p className="mt-1.5 pl-6 text-xs text-[var(--fg-secondary)]">
+                          {f.symptom}
+                        </p>
+                        <p className="mt-2 pl-6 text-xs text-[var(--fg)]">
+                          <span className="text-[var(--fg-muted)]">Fix direction: </span>
+                          {f.nextJsFix}
+                        </p>
                       </div>
-                      <p className="mt-1 text-xs text-zinc-400">{f.symptom}</p>
-                      <p className="mt-2 text-xs text-zinc-300">
-                        <strong className="text-zinc-200">Fix direction:</strong> {f.nextJsFix}
-                      </p>
-                    </div>
-                  ))
+                    ))}
+                  </div>
                 )}
               </div>
 
-              {/* Consulting CTA */}
-              <div className="mt-6 flex flex-col items-start justify-between gap-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-5 sm:flex-row sm:items-center">
+              {/* Footer CTA */}
+              <div className="flex flex-col items-start justify-between gap-4 border-t border-[var(--border)] bg-[var(--surface-subtle)] px-6 py-4 sm:flex-row sm:items-center">
                 <div>
-                  <div className="text-sm font-bold text-white">
-                    Want the fixes shipped as production PRs — not another PDF?
+                  <div className="text-sm font-semibold text-[var(--fg)]">
+                    Want the fixes shipped as production PRs?
                   </div>
-                  <p className="mt-0.5 text-xs text-emerald-200/80">
-                    I make Next.js commerce and SaaS sites pass Core Web Vitals and verify the
-                    28-day field pass.
+                  <p className="mt-0.5 text-xs text-[var(--fg-secondary)]">
+                    Open the full workbench for LCP subpart waterfalls, teardown scripts, and ROI
+                    modelling.
                   </p>
                 </div>
                 <Link
                   href="/"
-                  className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-zinc-950 hover:bg-emerald-400"
+                  className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md bg-[var(--accent)] px-4 text-xs font-medium text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)]"
                 >
-                  Open Full Proposal
+                  Open Workbench
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               </div>
             </div>
-          </div>
+          </section>
         )}
-      </div>
+      </main>
     </div>
   );
 }
